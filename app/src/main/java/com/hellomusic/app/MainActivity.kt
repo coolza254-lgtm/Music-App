@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: HelloMusicViewModel by viewModels {
         val app = application as HelloMusicApplication
-        HelloMusicViewModel.Factory(app.repository, app.playbackController)
+        HelloMusicViewModel.Factory(app.repository, app.playbackController, app.appUpdater)
     }
 
     private var hasAudioPermission by mutableStateOf(false)
@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         if (hasAudioPermission) {
             viewModel.refreshLibrary()
         }
+        viewModel.checkForUpdates(silent = true)
 
         setContent {
             HelloMusicTheme {

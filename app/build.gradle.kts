@@ -13,15 +13,31 @@ android {
         applicationId = "com.hellomusic.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (System.getenv("HELLO_MUSIC_VERSION_CODE")?.toIntOrNull()) ?: 1
+        versionName = System.getenv("HELLO_MUSIC_VERSION_NAME") ?: "1.0.0"
+
+        buildConfigField("String", "GITHUB_OWNER", "\"coolza254-lgtm\"")
+        buildConfigField("String", "GITHUB_REPO", "\"Music-App\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        val keystorePath = System.getenv("HELLO_MUSIC_KEYSTORE_PATH")
+        if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("HELLO_MUSIC_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("HELLO_MUSIC_KEY_ALIAS")
+                keyPassword = System.getenv("HELLO_MUSIC_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -40,6 +56,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -81,6 +82,7 @@ data class SongCollectionDetail(
 fun LibraryScreen(
     hasPermission: Boolean,
     isScanning: Boolean,
+    currentVersionName: String,
     songs: List<Song>,
     folders: List<MusicFolder>,
     albums: List<Album>,
@@ -91,6 +93,7 @@ fun LibraryScreen(
     onSearchQueryChange: (String) -> Unit,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onPlayQueue: (List<Song>, Int) -> Unit,
     onPlayShuffled: (List<Song>) -> Unit,
     onPlayNext: (Song) -> Unit,
@@ -119,19 +122,27 @@ fun LibraryScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "${songs.size} เพลงในเครื่อง",
+                    text = "${songs.size} เพลงในเครื่อง • v$currentVersionName",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = onRefresh) {
-                if (isScanning) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onCheckUpdates) {
                     Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "สแกนเพลงใหม่"
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = "ตรวจสอบอัปเดต"
                     )
+                }
+                IconButton(onClick = onRefresh) {
+                    if (isScanning) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "สแกนเพลงใหม่"
+                        )
+                    }
                 }
             }
         }

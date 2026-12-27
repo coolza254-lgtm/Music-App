@@ -6,6 +6,7 @@ import com.hellomusic.app.data.repository.MusicRepository
 import com.hellomusic.app.data.scanner.MediaStoreScanner
 import com.hellomusic.app.data.tagger.AudioTagEditor
 import com.hellomusic.app.playback.PlaybackController
+import com.hellomusic.app.updater.AppUpdater
 
 class HelloMusicApplication : Application() {
 
@@ -15,6 +16,9 @@ class HelloMusicApplication : Application() {
     lateinit var playbackController: PlaybackController
         private set
 
+    lateinit var appUpdater: AppUpdater
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val database = HelloMusicDatabase.getInstance(this)
@@ -22,5 +26,6 @@ class HelloMusicApplication : Application() {
         val tagEditor = AudioTagEditor(this, database.trackOverrideDao())
         repository = MusicRepository(scanner, database, tagEditor)
         playbackController = PlaybackController(this, repository)
+        appUpdater = AppUpdater(this)
     }
 }

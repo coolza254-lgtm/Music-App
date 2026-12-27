@@ -28,9 +28,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.ui.components.AddToPlaylistSheet
+import com.hellomusic.app.ui.components.AppUpdateDialog
 import com.hellomusic.app.ui.components.CreatePlaylistDialog
 import com.hellomusic.app.ui.components.MiniPlayerBar
 import com.hellomusic.app.ui.components.QueueSheet
@@ -57,6 +59,7 @@ fun HelloMusicApp(
     hasAudioPermission: Boolean,
     onRequestAudioPermission: () -> Unit
 ) {
+    val context = LocalContext.current
     val allSongs by viewModel.songs.collectAsStateWithLifecycle()
     val filteredSongs by viewModel.filteredSongs.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
@@ -69,6 +72,7 @@ fun HelloMusicApp(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
@@ -202,6 +206,7 @@ fun HelloMusicApp(
                         MainTab.LIBRARY -> LibraryScreen(
                             hasPermission = hasAudioPermission,
                             isScanning = isScanning,
+                            currentVersionName = viewModel.currentVersionName,
                             songs = filteredSongs,
                             folders = folders,
                             albums = albums,
@@ -212,6 +217,7 @@ fun HelloMusicApp(
                             onSearchQueryChange = viewModel::updateSearchQuery,
                             onRequestPermission = onRequestAudioPermission,
                             onRefresh = viewModel::refreshLibrary,
+                            onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
                             onPlayQueue = viewModel::playQueue,
                             onPlayShuffled = viewModel::playShuffled,
                             onPlayNext = viewModel::playNext,
@@ -322,4 +328,16 @@ fun HelloMusicApp(
             onDismiss = { songForPlaylistPicker = null }
         )
     }
+
+    AppUpdateDialog(
+        state = updateState,
+        canInstallPackages = viewModel::canInstallPackages,
+        onCheckAgain = { viewModel.checkForUpdates(silent = false) },
+        onDownload = viewModel::downloadUpdate,
+        onInstall = viewModel::installUpdateApk,
+        onOpenInstallSettings = {
+            context.startActivity(viewModel.createUnknownSourcesSettingsIntent())
+        },
+        onDismiss = viewModel::dismissUpdateDialog
+    )
 }

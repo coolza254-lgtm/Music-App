@@ -17,6 +17,10 @@ import com.hellomusic.app.data.repository.MusicRepository
 import com.hellomusic.app.data.tagger.DetailedTags
 import com.hellomusic.app.playback.PlaybackController
 import com.hellomusic.app.playback.PlaybackUiState
+import com.hellomusic.app.updater.AppUpdater
+import com.hellomusic.app.updater.ReleaseInfo
+import com.hellomusic.app.updater.UpdateState
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,11 +41,14 @@ data class PendingDeletePermission(
 
 class HelloMusicViewModel(
     private val repository: MusicRepository,
-    private val playbackController: PlaybackController
+    private val playbackController: PlaybackController,
+    private val appUpdater: AppUpdater
 ) : ViewModel() {
 
     val songs: StateFlow<List<Song>> = repository.songs
     val playbackState: StateFlow<PlaybackUiState> = playbackController.uiState
+    val updateState: StateFlow<UpdateState> = appUpdater.state
+    val currentVersionName: String = appUpdater.currentVersionName
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -263,13 +270,42 @@ class HelloMusicViewModel(
         }
     }
 
+    // In-App Updater
+    fun checkForUpdates(silent: Boolean = false) {
+        viewModelScope.launch {
+            appUpdater.checkForUpdate(silent = silent)
+        }
+    }
+
+    fun downloadUpdate(release: ReleaseInfo) {
+        viewModelScope.launch {
+            appUpdater.downloadUpdate(release)
+        }
+    }
+
+    fun canInstallPackages(): Boolean = appUpdater.canRequestPackageInstalls()
+
+    fun installUpdateApk(apkFile: File) {
+        val launched = appUpdater.installApk(apkFile)
+        if (!launched) {
+            _snackbarMessage.value = "ไม่สามารถเปิดหน้าติดตั้ง APK ได้"
+        }
+    }
+
+    fun createUnknownSourcesSettingsIntent() = appUpdater.createUnknownSourcesSettingsIntent()
+
+    fun dismissUpdateDialog() {
+        appUpdater.dismiss()
+    }
+
     class Factory(
         private val repository: MusicRepository,
-        private val playbackController: PlaybackController
+        private val playbackController: PlaybackController,
+        private val appUpdater: AppUpdater
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return HelloMusicViewModel(repository, playbackController) as T
+            return HelloMusicViewModel(repository, playbackController, appUpdater) as T
         }
     }
 }
