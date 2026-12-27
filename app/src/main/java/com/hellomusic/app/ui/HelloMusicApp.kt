@@ -1,0 +1,325 @@
+package com.hellomusic.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hellomusic.app.data.model.Song
+import com.hellomusic.app.ui.components.AddToPlaylistSheet
+import com.hellomusic.app.ui.components.CreatePlaylistDialog
+import com.hellomusic.app.ui.components.MiniPlayerBar
+import com.hellomusic.app.ui.components.QueueSheet
+import com.hellomusic.app.ui.components.SleepTimerSheet
+import com.hellomusic.app.ui.components.TagEditorSheet
+import com.hellomusic.app.ui.screens.CollectionDetailScreen
+import com.hellomusic.app.ui.screens.LibraryScreen
+import com.hellomusic.app.ui.screens.NowPlayingScreen
+import com.hellomusic.app.ui.screens.PlaylistsScreen
+import com.hellomusic.app.ui.screens.SongCollectionDetail
+import com.hellomusic.app.ui.screens.StatsScreen
+import com.hellomusic.app.ui.theme.rememberDynamicArtworkColors
+import com.hellomusic.app.ui.viewmodel.HelloMusicViewModel
+
+private enum class MainTab(val label: String) {
+    LIBRARY("คลังเพลง"),
+    PLAYLISTS("เพลย์ลิสต์"),
+    STATS("สถิติ")
+}
+
+@Composable
+fun HelloMusicApp(
+    viewModel: HelloMusicViewModel,
+    hasAudioPermission: Boolean,
+    onRequestAudioPermission: () -> Unit
+) {
+    val allSongs by viewModel.songs.collectAsStateWithLifecycle()
+    val filteredSongs by viewModel.filteredSongs.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val artists by viewModel.artists.collectAsStateWithLifecycle()
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
+    val listeningStats by viewModel.listeningStats.collectAsStateWithLifecycle()
+    val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
+    val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(snackbarMessage) {
+        snackbarMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearSnackbar()
+        }
+    }
+
+    var currentTab by remember { mutableStateOf(MainTab.LIBRARY) }
+    var activeDetail by remember { mutableStateOf<SongCollectionDetail?>(null) }
+    var showNowPlaying by remember { mutableStateOf(false) }
+    var showSleepTimer by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var songForPlaylistPicker by remember { mutableStateOf<Song?>(null) }
+    var songForTagEditor by remember { mutableStateOf<Song?>(null) }
+
+    // Keep detail view fresh when songs or playlists change
+    val resolvedDetail = remember(activeDetail, allSongs, playlists, favoriteIds) {
+        val detail = activeDetail ?: return@remember null
+        when {
+            detail.playlistId != null -> {
+                val updated = playlists.find { it.id == detail.playlistId }
+                if (updated != null) {
+                    detail.copy(
+                        title = updated.name,
+                        subtitle = "${updated.songCount} เพลง",
+                        artModel = updated.coverArtModel,
+                        songs = updated.songs
+                    )
+                } else null
+            }
+            detail.title == "เพลงที่ถูกใจ" -> {
+                val favs = allSongs.filter { it.id in favoriteIds }
+                detail.copy(subtitle = "${favs.size} เพลง", songs = favs)
+            }
+            else -> {
+                val map = allSongs.associateBy { it.id }
+                val updatedSongs = detail.songs.mapNotNull { map[it.id] }
+                detail.copy(songs = updatedSongs)
+            }
+        }
+    }
+
+    val dynamicColors = rememberDynamicArtworkColors(
+        artModel = playbackState.currentSong?.effectiveArtModel,
+        refreshKey = playbackState.currentSong?.customArtUpdatedAt ?: 0L
+    )
+
+    BackHandler(enabled = showNowPlaying || activeDetail != null) {
+        when {
+            showNowPlaying -> showNowPlaying = false
+            activeDetail != null -> activeDetail = null
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                Column {
+                    if (playbackState.currentSong != null) {
+                        MiniPlayerBar(
+                            playbackState = playbackState,
+                            dynamicColors = dynamicColors,
+                            onOpenNowPlaying = { showNowPlaying = true },
+                            onTogglePlayPause = viewModel::togglePlayPause,
+                            onSkipNext = viewModel::skipNext
+                        )
+                    }
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        NavigationBarItem(
+                            selected = currentTab == MainTab.LIBRARY,
+                            onClick = {
+                                currentTab = MainTab.LIBRARY
+                                activeDetail = null
+                            },
+                            icon = { Icon(Icons.Rounded.LibraryMusic, null) },
+                            label = { Text(MainTab.LIBRARY.label) }
+                        )
+                        NavigationBarItem(
+                            selected = currentTab == MainTab.PLAYLISTS,
+                            onClick = {
+                                currentTab = MainTab.PLAYLISTS
+                                activeDetail = null
+                            },
+                            icon = { Icon(Icons.Rounded.QueueMusic, null) },
+                            label = { Text(MainTab.PLAYLISTS.label) }
+                        )
+                        NavigationBarItem(
+                            selected = currentTab == MainTab.STATS,
+                            onClick = {
+                                currentTab = MainTab.STATS
+                                activeDetail = null
+                            },
+                            icon = { Icon(Icons.Rounded.BarChart, null) },
+                            label = { Text(MainTab.STATS.label) }
+                        )
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .padding(bottom = innerPadding.calculateBottomPadding())
+            ) {
+                if (resolvedDetail != null) {
+                    CollectionDetailScreen(
+                        detail = resolvedDetail,
+                        favoriteIds = favoriteIds,
+                        currentSongId = playbackState.currentSong?.id,
+                        onBack = { activeDetail = null },
+                        onPlayQueue = viewModel::playQueue,
+                        onPlayShuffled = viewModel::playShuffled,
+                        onPlayNext = viewModel::playNext,
+                        onAddToQueue = viewModel::addToQueue,
+                        onAddToPlaylist = { songForPlaylistPicker = it },
+                        onToggleFavorite = viewModel::toggleFavorite,
+                        onEditTags = { songForTagEditor = it },
+                        onDeleteFile = { viewModel.deleteSongFile(it) },
+                        onRemoveFromPlaylist = viewModel::removeSongFromPlaylist
+                    )
+                } else {
+                    when (currentTab) {
+                        MainTab.LIBRARY -> LibraryScreen(
+                            hasPermission = hasAudioPermission,
+                            isScanning = isScanning,
+                            songs = filteredSongs,
+                            folders = folders,
+                            albums = albums,
+                            artists = artists,
+                            favoriteIds = favoriteIds,
+                            currentSongId = playbackState.currentSong?.id,
+                            searchQuery = searchQuery,
+                            onSearchQueryChange = viewModel::updateSearchQuery,
+                            onRequestPermission = onRequestAudioPermission,
+                            onRefresh = viewModel::refreshLibrary,
+                            onPlayQueue = viewModel::playQueue,
+                            onPlayShuffled = viewModel::playShuffled,
+                            onPlayNext = viewModel::playNext,
+                            onAddToQueue = viewModel::addToQueue,
+                            onAddToPlaylist = { songForPlaylistPicker = it },
+                            onToggleFavorite = viewModel::toggleFavorite,
+                            onEditTags = { songForTagEditor = it },
+                            onDeleteFile = { viewModel.deleteSongFile(it) },
+                            onOpenDetail = { activeDetail = it }
+                        )
+
+                        MainTab.PLAYLISTS -> PlaylistsScreen(
+                            favoriteSongs = allSongs.filter { it.id in favoriteIds },
+                            playlists = playlists,
+                            onCreatePlaylist = { showCreatePlaylist = true },
+                            onDeletePlaylist = viewModel::deletePlaylist,
+                            onOpenDetail = { activeDetail = it }
+                        )
+
+                        MainTab.STATS -> StatsScreen(
+                            stats = listeningStats,
+                            onPlaySong = { song -> viewModel.playQueue(listOf(song), 0) },
+                            onClearStats = viewModel::clearStats
+                        )
+                    }
+                }
+            }
+        }
+
+        // Full-screen Now Playing Overlay
+        AnimatedVisibility(
+            visible = showNowPlaying && playbackState.currentSong != null,
+            enter = slideInVertically(initialOffsetY = { it }),
+            exit = slideOutVertically(targetOffsetY = { it })
+        ) {
+            val currentSong = playbackState.currentSong
+            NowPlayingScreen(
+                playbackState = playbackState,
+                dynamicColors = dynamicColors,
+                isFavorite = currentSong != null && currentSong.id in favoriteIds,
+                onCollapse = { showNowPlaying = false },
+                onTogglePlayPause = viewModel::togglePlayPause,
+                onSkipNext = viewModel::skipNext,
+                onSkipPrevious = viewModel::skipPrevious,
+                onSeekTo = viewModel::seekTo,
+                onToggleShuffle = viewModel::toggleShuffle,
+                onCycleRepeat = viewModel::cycleRepeatMode,
+                onToggleFavorite = { viewModel.toggleFavorite(it.id) },
+                onOpenSleepTimer = { showSleepTimer = true },
+                onOpenQueue = { showQueue = true },
+                onOpenAddToPlaylist = { songForPlaylistPicker = it },
+                onOpenTagEditor = { songForTagEditor = it }
+            )
+        }
+    }
+
+    // Bottom Sheets & Dialogs
+    songForTagEditor?.let { song ->
+        TagEditorSheet(
+            song = song,
+            loadDetailedTags = viewModel::loadDetailedTags,
+            onDismiss = { songForTagEditor = null },
+            onSave = { req ->
+                viewModel.saveTags(req) {
+                    songForTagEditor = null
+                }
+            },
+            onRequestDelete = { target ->
+                viewModel.deleteSongFile(target)
+            }
+        )
+    }
+
+    if (showSleepTimer) {
+        SleepTimerSheet(
+            sleepTimerState = playbackState.sleepTimer,
+            onStartMinutes = viewModel::startSleepTimer,
+            onStartEndOfTrack = viewModel::startSleepTimerEndOfTrack,
+            onCancelTimer = viewModel::cancelSleepTimer,
+            onDismiss = { showSleepTimer = false }
+        )
+    }
+
+    if (showQueue) {
+        QueueSheet(
+            queue = playbackState.queue,
+            currentIndex = playbackState.currentIndex,
+            onSelectIndex = viewModel::skipToQueueIndex,
+            onDismiss = { showQueue = false }
+        )
+    }
+
+    if (showCreatePlaylist) {
+        CreatePlaylistDialog(
+            onDismiss = { showCreatePlaylist = false },
+            onCreate = viewModel::createPlaylist
+        )
+    }
+
+    songForPlaylistPicker?.let { song ->
+        AddToPlaylistSheet(
+            song = song,
+            playlists = playlists,
+            onSelectPlaylist = { pl ->
+                viewModel.addSongToPlaylist(pl.id, pl.name, song)
+            },
+            onCreateNew = { showCreatePlaylist = true },
+            onDismiss = { songForPlaylistPicker = null }
+        )
+    }
+}

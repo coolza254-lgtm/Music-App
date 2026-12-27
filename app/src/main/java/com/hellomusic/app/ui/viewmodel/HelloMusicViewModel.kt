@@ -1,0 +1,275 @@
+package com.hellomusic.app.ui.viewmodel
+
+import android.content.IntentSender
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.hellomusic.app.data.model.Album
+import com.hellomusic.app.data.model.Artist
+import com.hellomusic.app.data.model.DeleteFileResult
+import com.hellomusic.app.data.model.ListeningStatsSummary
+import com.hellomusic.app.data.model.MusicFolder
+import com.hellomusic.app.data.model.PlaylistWithSongs
+import com.hellomusic.app.data.model.Song
+import com.hellomusic.app.data.model.TagEditRequest
+import com.hellomusic.app.data.model.TagEditResult
+import com.hellomusic.app.data.repository.MusicRepository
+import com.hellomusic.app.data.tagger.DetailedTags
+import com.hellomusic.app.playback.PlaybackController
+import com.hellomusic.app.playback.PlaybackUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class PendingWritePermission(
+    val intentSender: IntentSender,
+    val request: TagEditRequest
+)
+
+data class PendingDeletePermission(
+    val intentSender: IntentSender,
+    val songId: Long
+)
+
+class HelloMusicViewModel(
+    private val repository: MusicRepository,
+    private val playbackController: PlaybackController
+) : ViewModel() {
+
+    val songs: StateFlow<List<Song>> = repository.songs
+    val playbackState: StateFlow<PlaybackUiState> = playbackController.uiState
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _isScanning = MutableStateFlow(false)
+    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    private val _snackbarMessage = MutableStateFlow<String?>(null)
+    val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+
+    private val _pendingWritePermission = MutableStateFlow<PendingWritePermission?>(null)
+    val pendingWritePermission: StateFlow<PendingWritePermission?> = _pendingWritePermission.asStateFlow()
+
+    private val _pendingDeletePermission = MutableStateFlow<PendingDeletePermission?>(null)
+    val pendingDeletePermission: StateFlow<PendingDeletePermission?> = _pendingDeletePermission.asStateFlow()
+
+    val filteredSongs: StateFlow<List<Song>> = combine(songs, searchQuery) { list, q ->
+        val query = q.trim()
+        if (query.isBlank()) list
+        else list.filter {
+            it.title.contains(query, ignoreCase = true) ||
+                it.artist.contains(query, ignoreCase = true) ||
+                it.album.contains(query, ignoreCase = true) ||
+                it.folderName.contains(query, ignoreCase = true)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val albums: StateFlow<List<Album>> = repository.albums
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val artists: StateFlow<List<Artist>> = repository.artists
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val folders: StateFlow<List<MusicFolder>> = repository.folders
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val playlists: StateFlow<List<PlaylistWithSongs>> = repository.playlists
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val favoriteIds: StateFlow<Set<Long>> = repository.favoriteIds
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    val listeningStats: StateFlow<ListeningStatsSummary> = repository.listeningStats
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListeningStatsSummary())
+
+    init {
+        viewModelScope.launch {
+            songs.collect { updated ->
+                playbackController.refreshSongsMetadata(updated)
+            }
+        }
+    }
+
+    fun refreshLibrary() {
+        viewModelScope.launch {
+            _isScanning.value = true
+            repository.refreshLibrary()
+            _isScanning.value = false
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun clearSnackbar() {
+        _snackbarMessage.value = null
+    }
+
+    // Playback actions
+    fun playQueue(list: List<Song>, startIndex: Int = 0) = playbackController.playQueue(list, startIndex)
+    fun playShuffled(list: List<Song>) {
+        if (list.isEmpty()) return
+        val shuffled = list.shuffled()
+        playbackController.playQueue(shuffled, 0)
+    }
+    fun playNext(song: Song) {
+        playbackController.playNext(song)
+        _snackbarMessage.value = "เพิ่ม \"${song.title}\" เป็นเพลงถัดไปแล้ว"
+    }
+    fun addToQueue(song: Song) {
+        playbackController.addToQueue(song)
+        _snackbarMessage.value = "เพิ่ม \"${song.title}\" เข้าคิวแล้ว"
+    }
+    fun skipToQueueIndex(index: Int) = playbackController.skipToQueueIndex(index)
+    fun togglePlayPause() = playbackController.togglePlayPause()
+    fun skipNext() = playbackController.skipNext()
+    fun skipPrevious() = playbackController.skipPrevious()
+    fun seekTo(ms: Long) = playbackController.seekTo(ms)
+    fun toggleShuffle() = playbackController.toggleShuffle()
+    fun cycleRepeatMode() = playbackController.cycleRepeatMode()
+
+    // Sleep Timer
+    fun startSleepTimer(minutes: Int) {
+        playbackController.sleepTimerManager.startCountdown(minutes)
+        _snackbarMessage.value = "ตั้งเวลาปิดเพลงใน $minutes นาที"
+    }
+    fun startSleepTimerEndOfTrack() {
+        playbackController.sleepTimerManager.startStopAfterCurrentTrack()
+        _snackbarMessage.value = "จะหยุดเพลงเมื่อจบเพลงนี้"
+    }
+    fun cancelSleepTimer() {
+        playbackController.sleepTimerManager.cancel()
+        _snackbarMessage.value = "ยกเลิกตัวตั้งเวลาปิดเพลงแล้ว"
+    }
+
+    // Favorites & Playlists
+    fun toggleFavorite(songId: Long) {
+        viewModelScope.launch {
+            repository.toggleFavorite(songId)
+        }
+    }
+
+    fun createPlaylist(name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            repository.createPlaylist(name)
+            _snackbarMessage.value = "สร้างเพลย์ลิสต์ \"$name\" แล้ว"
+        }
+    }
+
+    fun renamePlaylist(playlistId: Long, newName: String) {
+        if (newName.isBlank()) return
+        viewModelScope.launch {
+            repository.renamePlaylist(playlistId, newName)
+        }
+    }
+
+    fun deletePlaylist(playlistId: Long) {
+        viewModelScope.launch {
+            repository.deletePlaylist(playlistId)
+            _snackbarMessage.value = "ลบเพลย์ลิสต์แล้ว"
+        }
+    }
+
+    fun addSongToPlaylist(playlistId: Long, playlistName: String, song: Song) {
+        viewModelScope.launch {
+            repository.addSongToPlaylist(playlistId, song.id)
+            _snackbarMessage.value = "เพิ่ม \"${song.title}\" ลงใน $playlistName แล้ว"
+        }
+    }
+
+    fun removeSongFromPlaylist(playlistId: Long, songId: Long) {
+        viewModelScope.launch {
+            repository.removeSongFromPlaylist(playlistId, songId)
+        }
+    }
+
+    fun clearStats() {
+        viewModelScope.launch {
+            repository.clearListeningStats()
+            _snackbarMessage.value = "ล้างสถิติการฟังเรียบร้อยแล้ว"
+        }
+    }
+
+    // Tag Editor & File Management
+    suspend fun loadDetailedTags(song: Song): DetailedTags {
+        return repository.readDetailedTags(song)
+    }
+
+    fun saveTags(request: TagEditRequest, onComplete: () -> Unit = {}) {
+        viewModelScope.launch {
+            when (val result = repository.saveTags(request)) {
+                is TagEditResult.Success -> {
+                    _snackbarMessage.value = result.message
+                    onComplete()
+                }
+                is TagEditResult.RequiresPermission -> {
+                    _pendingWritePermission.value = PendingWritePermission(
+                        intentSender = result.intentSender,
+                        request = result.pendingRequest
+                    )
+                }
+                is TagEditResult.Error -> {
+                    _snackbarMessage.value = result.message
+                }
+            }
+        }
+    }
+
+    fun onWritePermissionResult(granted: Boolean) {
+        val pending = _pendingWritePermission.value
+        _pendingWritePermission.value = null
+        if (granted && pending != null) {
+            saveTags(pending.request)
+        } else if (!granted) {
+            _snackbarMessage.value = "ไม่ได้รับอนุญาตให้แก้ไขไฟล์เพลง"
+        }
+    }
+
+    fun deleteSongFile(song: Song, onDeleted: () -> Unit = {}) {
+        viewModelScope.launch {
+            when (val result = repository.deleteSongFile(song)) {
+                is DeleteFileResult.Deleted -> {
+                    _snackbarMessage.value = "ลบไฟล์ \"${song.title}\" แล้ว"
+                    onDeleted()
+                }
+                is DeleteFileResult.RequiresPermission -> {
+                    _pendingDeletePermission.value = PendingDeletePermission(
+                        intentSender = result.intentSender,
+                        songId = result.songId
+                    )
+                }
+                is DeleteFileResult.Error -> {
+                    _snackbarMessage.value = result.message
+                }
+            }
+        }
+    }
+
+    fun onDeletePermissionResult(granted: Boolean) {
+        val pending = _pendingDeletePermission.value
+        _pendingDeletePermission.value = null
+        if (granted && pending != null) {
+            viewModelScope.launch {
+                repository.onExternalDeleteConfirmed(pending.songId)
+                _snackbarMessage.value = "ลบไฟล์เพลงเรียบร้อยแล้ว"
+            }
+        }
+    }
+
+    class Factory(
+        private val repository: MusicRepository,
+        private val playbackController: PlaybackController
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return HelloMusicViewModel(repository, playbackController) as T
+        }
+    }
+}

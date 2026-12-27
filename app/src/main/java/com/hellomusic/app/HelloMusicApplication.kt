@@ -1,0 +1,26 @@
+package com.hellomusic.app
+
+import android.app.Application
+import com.hellomusic.app.data.local.HelloMusicDatabase
+import com.hellomusic.app.data.repository.MusicRepository
+import com.hellomusic.app.data.scanner.MediaStoreScanner
+import com.hellomusic.app.data.tagger.AudioTagEditor
+import com.hellomusic.app.playback.PlaybackController
+
+class HelloMusicApplication : Application() {
+
+    lateinit var repository: MusicRepository
+        private set
+
+    lateinit var playbackController: PlaybackController
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        val database = HelloMusicDatabase.getInstance(this)
+        val scanner = MediaStoreScanner(this)
+        val tagEditor = AudioTagEditor(this, database.trackOverrideDao())
+        repository = MusicRepository(scanner, database, tagEditor)
+        playbackController = PlaybackController(this, repository)
+    }
+}
