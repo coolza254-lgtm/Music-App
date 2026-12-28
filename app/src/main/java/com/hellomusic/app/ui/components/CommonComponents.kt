@@ -1,5 +1,6 @@
 package com.hellomusic.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
@@ -25,11 +27,9 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -57,9 +58,11 @@ import coil.request.ImageRequest
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.playback.PlaybackUiState
 import com.hellomusic.app.ui.theme.DynamicArtworkColors
+import com.hellomusic.app.ui.theme.EditorialColors
 import java.util.Locale
 
 fun formatDuration(durationMs: Long): String {
+    if (durationMs <= 0L) return "--:--"
     val totalSeconds = (durationMs / 1000L).coerceAtLeast(0L)
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
@@ -94,15 +97,15 @@ fun AlbumArtwork(
     model: Any?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 12.dp,
+    cornerRadius: Dp = 10.dp,
     refreshKey: Long = 0L,
-    iconSize: Dp = 24.dp
+    iconSize: Dp = 22.dp
 ) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(cornerRadius)
     val fallbackGradient = remember {
         Brush.linearGradient(
-            colors = listOf(Color(0xFF2D2548), Color(0xFF1A1B26))
+            colors = listOf(Color(0xFFEDE4DC), Color(0xFFDFD2C5))
         )
     }
 
@@ -136,7 +139,7 @@ fun AlbumArtwork(
                         Icon(
                             imageVector = Icons.Rounded.MusicNote,
                             contentDescription = null,
-                            tint = Color(0xFFB8A1FF).copy(alpha = 0.7f),
+                            tint = EditorialColors.Terracotta.copy(alpha = 0.7f),
                             modifier = Modifier.size(iconSize)
                         )
                     }
@@ -146,7 +149,7 @@ fun AlbumArtwork(
             Icon(
                 imageVector = Icons.Rounded.MusicNote,
                 contentDescription = null,
-                tint = Color(0xFFB8A1FF).copy(alpha = 0.7f),
+                tint = EditorialColors.Terracotta.copy(alpha = 0.7f),
                 modifier = Modifier.size(iconSize)
             )
         }
@@ -166,162 +169,183 @@ fun SongListItem(
     onEditTags: () -> Unit,
     onDeleteFile: () -> Unit,
     modifier: Modifier = Modifier,
+    showDivider: Boolean = true,
     extraRemoveAction: Pair<String, () -> Unit>? = null
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box {
-            AlbumArtwork(
-                model = song.effectiveArtModel,
-                contentDescription = song.title,
-                refreshKey = song.customArtUpdatedAt,
-                modifier = Modifier.size(52.dp),
-                cornerRadius = 10.dp
-            )
-            if (isCurrent) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color.Black.copy(alpha = 0.48f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.GraphicEq,
-                        contentDescription = "กำลังเล่น",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 8.dp, top = 11.dp, bottom = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box {
+                AlbumArtwork(
+                    model = song.effectiveArtModel,
+                    contentDescription = song.title,
+                    refreshKey = song.customArtUpdatedAt,
+                    modifier = Modifier.size(50.dp),
+                    cornerRadius = 10.dp
+                )
+                if (isCurrent) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(EditorialColors.Charcoal.copy(alpha = 0.52f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.GraphicEq,
+                            contentDescription = "กำลังเล่น",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (isCurrent) EditorialColors.Terracotta else EditorialColors.Charcoal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = song.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EditorialColors.MutedGray,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(4.dp))
                 Surface(
                     shape = RoundedCornerShape(4.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                    color = EditorialColors.Stone
                 ) {
                     Text(
                         text = song.formatLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        color = EditorialColors.MutedGray,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
                     )
                 }
-                Text(
-                    text = "${song.artist} • ${formatDuration(song.durationMs)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Box {
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "ตัวเลือกเพิ่มเติม",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("เล่นถัดไป") },
-                    leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) },
-                    onClick = {
-                        menuExpanded = false
-                        onPlayNext()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("เพิ่มเข้าคิว") },
-                    leadingIcon = { Icon(Icons.Rounded.QueueMusic, null) },
-                    onClick = {
-                        menuExpanded = false
-                        onAddToQueue()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("เพิ่มลงเพลย์ลิสต์") },
-                    leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, null) },
-                    onClick = {
-                        menuExpanded = false
-                        onAddToPlaylist()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(if (isFavorite) "เลิกถูกใจ" else "เพิ่มในเพลงที่ถูกใจ") },
-                    leadingIcon = {
-                        Icon(
-                            if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            null
-                        )
-                    },
-                    onClick = {
-                        menuExpanded = false
-                        onToggleFavorite()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("แก้ไขแท็ก / ปก / ชื่อไฟล์") },
-                    leadingIcon = { Icon(Icons.Rounded.Edit, null) },
-                    onClick = {
-                        menuExpanded = false
-                        onEditTags()
-                    }
-                )
-                if (extraRemoveAction != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = formatDuration(song.durationMs),
+                style = MaterialTheme.typography.bodySmall,
+                color = EditorialColors.SoftGray
+            )
+
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = "ตัวเลือกเพิ่มเติม",
+                        tint = EditorialColors.SoftGray,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    containerColor = EditorialColors.CardWhite
+                ) {
                     DropdownMenuItem(
-                        text = { Text(extraRemoveAction.first) },
-                        leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null) },
+                        text = { Text("เล่นถัดไป") },
+                        leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) },
                         onClick = {
                             menuExpanded = false
-                            extraRemoveAction.second()
+                            onPlayNext()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("เพิ่มเข้าคิว") },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
+                        onClick = {
+                            menuExpanded = false
+                            onAddToQueue()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("เพิ่มลงเพลย์ลิสต์") },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
+                        onClick = {
+                            menuExpanded = false
+                            onAddToPlaylist()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (isFavorite) "เลิกถูกใจ" else "เพิ่มในเพลงที่ถูกใจ") },
+                        leadingIcon = {
+                            Icon(
+                                if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                null,
+                                tint = if (isFavorite) EditorialColors.Terracotta else EditorialColors.Charcoal
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onToggleFavorite()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("แก้ไขแท็ก / ปก / ชื่อไฟล์") },
+                        leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                        onClick = {
+                            menuExpanded = false
+                            onEditTags()
+                        }
+                    )
+                    if (extraRemoveAction != null) {
+                        DropdownMenuItem(
+                            text = { Text(extraRemoveAction.first) },
+                            leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null) },
+                            onClick = {
+                                menuExpanded = false
+                                extraRemoveAction.second()
+                            }
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("ลบไฟล์เพลง", color = EditorialColors.ErrorRed) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.DeleteOutline,
+                                null,
+                                tint = EditorialColors.ErrorRed
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onDeleteFile()
                         }
                     )
                 }
-                DropdownMenuItem(
-                    text = { Text("ลบไฟล์เพลง", color = MaterialTheme.colorScheme.error) },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Rounded.DeleteOutline,
-                            null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    onClick = {
-                        menuExpanded = false
-                        onDeleteFile()
-                    }
-                )
             }
+        }
+
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                thickness = 0.8.dp,
+                color = EditorialColors.Hairline
+            )
         }
     }
 }
@@ -343,65 +367,60 @@ fun MiniPlayerBar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .shadow(
+                elevation = 10.dp,
+                shape = RoundedCornerShape(14.dp),
+                ambientColor = EditorialColors.Charcoal.copy(alpha = 0.08f),
+                spotColor = EditorialColors.Charcoal.copy(alpha = 0.12f)
+            )
             .clickable(onClick = onOpenNowPlaying),
-        shape = RoundedCornerShape(18.dp),
-        color = dynamicColors.miniPlayerTint,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(14.dp),
+        color = dynamicColors.miniPlayerBg,
+        border = BorderStroke(0.6.dp, EditorialColors.Hairline)
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AlbumArtwork(
                     model = song.effectiveArtModel,
                     contentDescription = song.title,
                     refreshKey = song.customArtUpdatedAt,
-                    modifier = Modifier.size(44.dp),
-                    cornerRadius = 10.dp,
-                    iconSize = 20.dp
+                    modifier = Modifier.size(40.dp),
+                    cornerRadius = 8.dp,
+                    iconSize = 18.dp
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = song.title,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White,
+                        color = EditorialColors.Charcoal,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Text(
-                        text = song.artist,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.72f),
+                        text = "  •  ${song.artist}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EditorialColors.MutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 IconButton(onClick = onTogglePlayPause) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(dynamicColors.accent.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = if (playbackState.isPlaying) "หยุดชั่วคราว" else "เล่น",
-                            tint = Color.White
-                        )
-                    }
-                }
-                IconButton(onClick = onSkipNext) {
                     Icon(
-                        imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = "เพลงถัดไป",
-                        tint = Color.White.copy(alpha = 0.85f)
+                        imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (playbackState.isPlaying) "หยุดชั่วคราว" else "เล่น",
+                        tint = EditorialColors.Charcoal,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
@@ -410,8 +429,8 @@ fun MiniPlayerBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(2.5.dp),
-                color = dynamicColors.accent,
-                trackColor = Color.White.copy(alpha = 0.14f)
+                color = EditorialColors.Terracotta,
+                trackColor = EditorialColors.Stone
             )
         }
     }

@@ -1,5 +1,8 @@
 package com.hellomusic.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -25,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
@@ -34,8 +37,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,19 +56,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.hellomusic.app.data.model.Album
 import com.hellomusic.app.data.model.Artist
 import com.hellomusic.app.data.model.MusicFolder
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.ui.components.AlbumArtwork
 import com.hellomusic.app.ui.components.SongListItem
+import com.hellomusic.app.ui.theme.EditorialColors
 
 enum class LibraryTab(val label: String) {
-    SONGS("เพลงทั้งหมด"),
+    SONGS("เพลง"),
     FOLDERS("โฟลเดอร์"),
     ALBUMS("อัลบั้ม"),
     ARTISTS("ศิลปิน")
@@ -93,6 +101,7 @@ fun LibraryScreen(
     onSearchQueryChange: (String) -> Unit,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
+    onPickFolder: () -> Unit,
     onCheckUpdates: () -> Unit,
     onPlayQueue: (List<Song>, Int) -> Unit,
     onPlayShuffled: (List<Song>) -> Unit,
@@ -105,42 +114,73 @@ fun LibraryScreen(
     onOpenDetail: (SongCollectionDetail) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(LibraryTab.SONGS) }
+    var searchExpanded by remember { mutableStateOf(searchQuery.isNotBlank()) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        // Header
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(EditorialColors.Paper)
+    ) {
+        // Editorial Masthead Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(start = 20.dp, end = 10.dp, top = 14.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Hello Music",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 28.sp
+                    ),
+                    color = EditorialColors.Charcoal
                 )
                 Text(
-                    text = "${songs.size} เพลงในเครื่อง • v$currentVersionName",
+                    text = "${songs.size} เพลง • v$currentVersionName",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = EditorialColors.SoftGray
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hasPermission) {
+                    IconButton(onClick = {
+                        searchExpanded = !searchExpanded
+                        if (!searchExpanded && searchQuery.isNotEmpty()) {
+                            onSearchQueryChange("")
+                        }
+                    }) {
+                        Icon(
+                            imageVector = if (searchExpanded) Icons.Rounded.Close else Icons.Rounded.Search,
+                            contentDescription = "ค้นหาเพลง",
+                            tint = EditorialColors.Charcoal,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
                 IconButton(onClick = onCheckUpdates) {
                     Icon(
                         imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = "ตรวจสอบอัปเดต"
+                        contentDescription = "ตรวจสอบอัปเดต",
+                        tint = EditorialColors.Charcoal,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
                 IconButton(onClick = onRefresh) {
                     if (isScanning) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = EditorialColors.Terracotta
+                        )
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "สแกนเพลงใหม่"
+                            contentDescription = "สแกนเพลงใหม่",
+                            tint = EditorialColors.Charcoal,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -148,74 +188,115 @@ fun LibraryScreen(
         }
 
         if (!hasPermission) {
-            PermissionEmptyState(onRequestPermission = onRequestPermission)
+            PermissionEmptyState(
+                onRequestPermission = onRequestPermission,
+                onPickFolder = onPickFolder
+            )
             return
         }
 
-        // Search bar
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            placeholder = { Text("ค้นหาเพลง, ศิลปิน, อัลบั้ม, โฟลเดอร์...") },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            trailingIcon = {
-                if (searchQuery.isNotBlank()) {
-                    IconButton(onClick = { onSearchQueryChange("") }) {
-                        Icon(Icons.Rounded.Close, "ล้างคำค้นหา")
+        // Collapsible Clean Search Bar
+        AnimatedVisibility(visible = searchExpanded) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                placeholder = {
+                    Text(
+                        "ค้นหาเพลง, ศิลปิน, อัลบั้ม, โฟลเดอร์...",
+                        color = EditorialColors.SoftGray
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Rounded.Search, null, tint = EditorialColors.MutedGray)
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { onSearchQueryChange("") }) {
+                            Icon(Icons.Rounded.Close, "ล้างคำค้นหา", tint = EditorialColors.MutedGray)
+                        }
                     }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
-
-        Spacer(Modifier.height(10.dp))
-
-        // Filter Tabs
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(LibraryTab.entries) { tab ->
-                FilterChip(
-                    selected = selectedTab == tab,
-                    onClick = { selectedTab = tab },
-                    label = { Text(tab.label) }
-                )
-            }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = EditorialColors.Stone,
+                    unfocusedContainerColor = EditorialColors.Stone,
+                    focusedBorderColor = EditorialColors.Terracotta.copy(alpha = 0.6f),
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedTextColor = EditorialColors.Charcoal,
+                    unfocusedTextColor = EditorialColors.Charcoal
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
+            )
         }
 
-        Spacer(Modifier.height(6.dp))
+        // Underline Editorial Tabs
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            LibraryTab.entries.forEach { tab ->
+                val selected = selectedTab == tab
+                Column(
+                    modifier = Modifier
+                        .clickable { selectedTab = tab }
+                        .padding(top = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 15.sp
+                        ),
+                        color = if (selected) EditorialColors.Terracotta else EditorialColors.MutedGray,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .height(2.dp)
+                            .background(
+                                if (selected) EditorialColors.Terracotta else Color.Transparent,
+                                RoundedCornerShape(2.dp)
+                            )
+                    )
+                }
+            }
+        }
+        HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
 
         when (selectedTab) {
             LibraryTab.SONGS -> {
                 if (songs.isEmpty()) {
-                    EmptyLibraryHint(onRefresh = onRefresh)
+                    EmptyLibraryHint(
+                        onRefresh = onRefresh,
+                        onPickFolder = onPickFolder
+                    )
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = 140.dp),
+                        contentPadding = PaddingValues(bottom = 148.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         item {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    .padding(horizontal = 20.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Button(
                                     onClick = { onPlayQueue(songs, 0) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = EditorialColors.Charcoal,
+                                        contentColor = Color.White
+                                    ),
+                                    shape = RoundedCornerShape(22.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
@@ -223,10 +304,15 @@ fun LibraryScreen(
                                 }
                                 OutlinedButton(
                                     onClick = { onPlayShuffled(songs) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    border = BorderStroke(1.dp, EditorialColors.Hairline),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = EditorialColors.Charcoal,
+                                        containerColor = EditorialColors.CardWhite
+                                    ),
+                                    shape = RoundedCornerShape(22.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(17.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text("สุ่มเล่น")
                                 }
@@ -238,6 +324,7 @@ fun LibraryScreen(
                                 song = song,
                                 isCurrent = song.id == currentSongId,
                                 isFavorite = song.id in favoriteIds,
+                                showDivider = idx < songs.lastIndex,
                                 onClick = { onPlayQueue(songs, idx) },
                                 onPlayNext = { onPlayNext(song) },
                                 onAddToQueue = { onAddToQueue(song) },
@@ -252,18 +339,59 @@ fun LibraryScreen(
             }
 
             LibraryTab.FOLDERS -> {
-                if (folders.isEmpty()) {
-                    EmptyLibraryHint(onRefresh = onRefresh)
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = EditorialColors.TerracottaSoft,
+                            border = BorderStroke(0.8.dp, EditorialColors.Terracotta.copy(alpha = 0.25f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onPickFolder)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CreateNewFolder,
+                                    contentDescription = null,
+                                    tint = EditorialColors.Terracotta
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "เลือกโฟลเดอร์เพลงเอง",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = EditorialColors.Charcoal
+                                    )
+                                    Text(
+                                        text = "เช่น Download, โฟลเดอร์ Gemini หรือ SD Card",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = EditorialColors.MutedGray
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (folders.isEmpty()) {
+                        item {
+                            EmptyLibraryHint(
+                                onRefresh = onRefresh,
+                                onPickFolder = onPickFolder
+                            )
+                        }
+                    } else {
                         items(folders, key = { it.path }) { folder ->
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                shape = RoundedCornerShape(14.dp),
+                                color = EditorialColors.CardWhite,
+                                border = BorderStroke(0.7.dp, EditorialColors.Hairline),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
@@ -282,15 +410,15 @@ fun LibraryScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        modifier = Modifier.size(48.dp)
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = EditorialColors.Stone,
+                                        modifier = Modifier.size(46.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Folder,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                                tint = EditorialColors.Terracotta
                                             )
                                         }
                                     }
@@ -299,13 +427,14 @@ fun LibraryScreen(
                                         Text(
                                             text = folder.name,
                                             style = MaterialTheme.typography.titleMedium,
+                                            color = EditorialColors.Charcoal,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = "${folder.songCount} เพลง • ${folder.path}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = EditorialColors.MutedGray,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -313,32 +442,32 @@ fun LibraryScreen(
                                 }
                             }
                         }
-                        item { Spacer(Modifier.height(130.dp)) }
                     }
+                    item { Spacer(Modifier.height(140.dp)) }
                 }
             }
 
             LibraryTab.ALBUMS -> {
                 if (albums.isEmpty()) {
-                    EmptyLibraryHint(onRefresh = onRefresh)
+                    EmptyLibraryHint(onRefresh = onRefresh, onPickFolder = onPickFolder)
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = 140.dp
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 14.dp,
+                            bottom = 148.dp
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(albums, key = { "${it.id}_${it.name}" }) { album ->
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable {
                                         onOpenDetail(
                                             SongCollectionDetail(
@@ -356,20 +485,21 @@ fun LibraryScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(160.dp),
-                                    cornerRadius = 14.dp,
-                                    iconSize = 42.dp
+                                    cornerRadius = 12.dp,
+                                    iconSize = 40.dp
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 Text(
                                     text = album.name,
                                     style = MaterialTheme.typography.titleMedium,
+                                    color = EditorialColors.Charcoal,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${album.artist} • ${album.songCount} เพลง",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = EditorialColors.MutedGray,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -381,66 +511,78 @@ fun LibraryScreen(
 
             LibraryTab.ARTISTS -> {
                 if (artists.isEmpty()) {
-                    EmptyLibraryHint(onRefresh = onRefresh)
+                    EmptyLibraryHint(onRefresh = onRefresh, onPickFolder = onPickFolder)
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(vertical = 6.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(artists, key = { it.name }) { artist ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        onOpenDetail(
-                                            SongCollectionDetail(
-                                                title = artist.name,
-                                                subtitle = "${artist.songCount} เพลง • ${artist.albumCount} อัลบั้ม",
-                                                artModel = artist.artModel,
-                                                songs = artist.songs
+                        itemsIndexed(artists, key = { _, a -> a.name }) { idx, artist ->
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onOpenDetail(
+                                                SongCollectionDetail(
+                                                    title = artist.name,
+                                                    subtitle = "${artist.songCount} เพลง • ${artist.albumCount} อัลบั้ม",
+                                                    artModel = artist.artModel,
+                                                    songs = artist.songs
+                                                )
                                             )
-                                        )
-                                    }
-                                    .padding(vertical = 8.dp, horizontal = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.size(52.dp)
+                                        }
+                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (artist.artModel != null) {
-                                            AlbumArtwork(
-                                                model = artist.artModel,
-                                                contentDescription = artist.name,
-                                                modifier = Modifier.fillMaxSize(),
-                                                cornerRadius = 26.dp
-                                            )
-                                        } else {
-                                            Icon(Icons.Rounded.Person, null)
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = EditorialColors.Stone,
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            if (artist.artModel != null) {
+                                                AlbumArtwork(
+                                                    model = artist.artModel,
+                                                    contentDescription = artist.name,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    cornerRadius = 24.dp
+                                                )
+                                            } else {
+                                                Icon(
+                                                    Icons.Rounded.Person,
+                                                    null,
+                                                    tint = EditorialColors.MutedGray
+                                                )
+                                            }
                                         }
                                     }
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = artist.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = EditorialColors.Charcoal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${artist.songCount} เพลง • ${artist.albumCount} อัลบั้ม",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = EditorialColors.MutedGray
+                                        )
+                                    }
                                 }
-                                Spacer(Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = artist.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${artist.songCount} เพลง • ${artist.albumCount} อัลบั้ม",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                if (idx < artists.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 20.dp),
+                                        thickness = 0.8.dp,
+                                        color = EditorialColors.Hairline
                                     )
                                 }
                             }
                         }
-                        item { Spacer(Modifier.height(130.dp)) }
+                        item { Spacer(Modifier.height(140.dp)) }
                     }
                 }
             }
@@ -464,7 +606,11 @@ fun CollectionDetailScreen(
     onDeleteFile: (Song) -> Unit,
     onRemoveFromPlaylist: ((Long, Long) -> Unit)? = null
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(EditorialColors.Paper)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -472,20 +618,25 @@ fun CollectionDetailScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "กลับ")
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "กลับ",
+                    tint = EditorialColors.Charcoal
+                )
             }
             Spacer(Modifier.width(4.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = detail.title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                    color = EditorialColors.Charcoal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = detail.subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = EditorialColors.MutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -495,14 +646,18 @@ fun CollectionDetailScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Button(
                 onClick = { onPlayQueue(detail.songs, 0) },
                 enabled = detail.songs.isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EditorialColors.Charcoal,
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(22.dp)
             ) {
                 Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -511,17 +666,24 @@ fun CollectionDetailScreen(
             OutlinedButton(
                 onClick = { onPlayShuffled(detail.songs) },
                 enabled = detail.songs.isNotEmpty(),
+                border = BorderStroke(1.dp, EditorialColors.Hairline),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = EditorialColors.CardWhite,
+                    contentColor = EditorialColors.Charcoal
+                ),
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(22.dp)
             ) {
-                Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("สุ่มเล่น")
             }
         }
 
+        HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
+
         LazyColumn(
-            contentPadding = PaddingValues(bottom = 140.dp),
+            contentPadding = PaddingValues(bottom = 148.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             itemsIndexed(detail.songs, key = { _, s -> s.id }) { idx, song ->
@@ -533,6 +695,7 @@ fun CollectionDetailScreen(
                     song = song,
                     isCurrent = song.id == currentSongId,
                     isFavorite = song.id in favoriteIds,
+                    showDivider = idx < detail.songs.lastIndex,
                     onClick = { onPlayQueue(detail.songs, idx) },
                     onPlayNext = { onPlayNext(song) },
                     onAddToQueue = { onAddToQueue(song) },
@@ -548,7 +711,10 @@ fun CollectionDetailScreen(
 }
 
 @Composable
-private fun PermissionEmptyState(onRequestPermission: () -> Unit) {
+private fun PermissionEmptyState(
+    onRequestPermission: () -> Unit,
+    onPickFolder: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -556,63 +722,107 @@ private fun PermissionEmptyState(onRequestPermission: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = Icons.Rounded.LibraryMusic,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(64.dp)
-        )
-        Spacer(Modifier.height(16.dp))
+        Surface(
+            shape = CircleShape,
+            color = EditorialColors.TerracottaSoft,
+            modifier = Modifier.size(76.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.LibraryMusic,
+                    contentDescription = null,
+                    tint = EditorialColors.Terracotta,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(18.dp))
         Text(
             text = "ขออนุญาตเข้าถึงไฟล์เพลงในเครื่อง",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+            color = EditorialColors.Charcoal,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Hello Music ต้องใช้สิทธิ์อ่านไฟล์เสียงเพื่อสแกนเพลง โฟลเดอร์ และปกอัลบั้มบนเครื่องของคุณ",
+            text = "Hello Music ต้องใช้สิทธิ์อ่านไฟล์เสียงเพื่อค้นหาเพลงที่โหลดไว้ รวมถึงไฟล์จาก Gemini ในโฟลเดอร์ Download",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = EditorialColors.MutedGray,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(20.dp))
-        Button(onClick = onRequestPermission, shape = RoundedCornerShape(14.dp)) {
+        Spacer(Modifier.height(22.dp))
+        Button(
+            onClick = onRequestPermission,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = EditorialColors.Charcoal,
+                contentColor = Color.White
+            ),
+            shape = RoundedCornerShape(22.dp)
+        ) {
             Text("อนุญาตการเข้าถึงไฟล์เพลง")
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onPickFolder,
+            border = BorderStroke(1.dp, EditorialColors.Hairline),
+            shape = RoundedCornerShape(22.dp)
+        ) {
+            Text("หรือเลือกโฟลเดอร์เพลงเอง", color = EditorialColors.Charcoal)
         }
     }
 }
 
 @Composable
-private fun EmptyLibraryHint(onRefresh: () -> Unit) {
+private fun EmptyLibraryHint(
+    onRefresh: () -> Unit,
+    onPickFolder: () -> Unit
+) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = Icons.Rounded.LibraryMusic,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(56.dp)
+            tint = EditorialColors.SoftGray,
+            modifier = Modifier.size(52.dp)
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Text(
-            text = "ไม่พบไฟล์เพลงในเครื่อง",
-            style = MaterialTheme.typography.titleMedium
+            text = "ยังไม่พบไฟล์เพลงในเครื่อง",
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+            color = EditorialColors.Charcoal
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
-            text = "ลองเพิ่มไฟล์ MP3, FLAC, WAV หรือ M4A ลงในโฟลเดอร์ Music แล้วกดสแกนใหม่",
+            text = "หากโหลดเพลงจาก Gemini ไว้ในโฟลเดอร์ Download หรือโฟลเดอร์อื่น ลองกด \"สแกนใหม่\" หรือเลือกโฟลเดอร์นั้นโดยตรงได้เลย",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = EditorialColors.MutedGray,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = onRefresh) {
-            Text("สแกนเพลงใหม่")
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = onPickFolder,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = EditorialColors.Charcoal,
+                contentColor = Color.White
+            ),
+            shape = RoundedCornerShape(22.dp)
+        ) {
+            Icon(Icons.Rounded.CreateNewFolder, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("เลือกโฟลเดอร์เพลงเอง")
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onRefresh,
+            border = BorderStroke(1.dp, EditorialColors.Hairline),
+            shape = RoundedCornerShape(22.dp)
+        ) {
+            Text("สแกนเพลงใหม่", color = EditorialColors.Charcoal)
         }
     }
 }

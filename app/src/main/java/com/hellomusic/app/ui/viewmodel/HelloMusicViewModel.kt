@@ -102,11 +102,25 @@ class HelloMusicViewModel(
         }
     }
 
-    fun refreshLibrary() {
+    fun refreshLibrary(triggerMediaRescan: Boolean = false) {
         viewModelScope.launch {
             _isScanning.value = true
-            repository.refreshLibrary()
+            val error = repository.refreshLibrary(triggerMediaRescan = triggerMediaRescan)
             _isScanning.value = false
+            if (error != null) {
+                _snackbarMessage.value = "สแกนเพลงไม่สำเร็จ: $error"
+            } else if (triggerMediaRescan) {
+                _snackbarMessage.value = "พบทั้งหมด ${songs.value.size} เพลง"
+            }
+        }
+    }
+
+    fun addCustomFolderUri(uri: android.net.Uri) {
+        viewModelScope.launch {
+            _isScanning.value = true
+            val count = repository.addCustomFolder(uri)
+            _isScanning.value = false
+            _snackbarMessage.value = "เพิ่มโฟลเดอร์เพลงแล้ว • พบทั้งหมด $count เพลง"
         }
     }
 

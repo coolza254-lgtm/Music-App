@@ -10,13 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -29,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.ui.components.AddToPlaylistSheet
@@ -44,6 +47,7 @@ import com.hellomusic.app.ui.screens.NowPlayingScreen
 import com.hellomusic.app.ui.screens.PlaylistsScreen
 import com.hellomusic.app.ui.screens.SongCollectionDetail
 import com.hellomusic.app.ui.screens.StatsScreen
+import com.hellomusic.app.ui.theme.EditorialColors
 import com.hellomusic.app.ui.theme.rememberDynamicArtworkColors
 import com.hellomusic.app.ui.viewmodel.HelloMusicViewModel
 
@@ -57,7 +61,8 @@ private enum class MainTab(val label: String) {
 fun HelloMusicApp(
     viewModel: HelloMusicViewModel,
     hasAudioPermission: Boolean,
-    onRequestAudioPermission: () -> Unit
+    onRequestAudioPermission: () -> Unit,
+    onPickMusicFolder: () -> Unit
 ) {
     val context = LocalContext.current
     val allSongs by viewModel.songs.collectAsStateWithLifecycle()
@@ -130,9 +135,17 @@ fun HelloMusicApp(
         }
     }
 
+    val navItemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = EditorialColors.Terracotta,
+        selectedTextColor = EditorialColors.Terracotta,
+        indicatorColor = EditorialColors.TerracottaSoft,
+        unselectedIconColor = EditorialColors.MutedGray,
+        unselectedTextColor = EditorialColors.MutedGray
+    )
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = EditorialColors.Paper,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
                 Column {
@@ -145,8 +158,10 @@ fun HelloMusicApp(
                             onSkipNext = viewModel::skipNext
                         )
                     }
+                    HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = EditorialColors.NavSurface,
+                        tonalElevation = 0.dp
                     ) {
                         NavigationBarItem(
                             selected = currentTab == MainTab.LIBRARY,
@@ -154,6 +169,7 @@ fun HelloMusicApp(
                                 currentTab = MainTab.LIBRARY
                                 activeDetail = null
                             },
+                            colors = navItemColors,
                             icon = { Icon(Icons.Rounded.LibraryMusic, null) },
                             label = { Text(MainTab.LIBRARY.label) }
                         )
@@ -163,7 +179,8 @@ fun HelloMusicApp(
                                 currentTab = MainTab.PLAYLISTS
                                 activeDetail = null
                             },
-                            icon = { Icon(Icons.Rounded.QueueMusic, null) },
+                            colors = navItemColors,
+                            icon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
                             label = { Text(MainTab.PLAYLISTS.label) }
                         )
                         NavigationBarItem(
@@ -172,6 +189,7 @@ fun HelloMusicApp(
                                 currentTab = MainTab.STATS
                                 activeDetail = null
                             },
+                            colors = navItemColors,
                             icon = { Icon(Icons.Rounded.BarChart, null) },
                             label = { Text(MainTab.STATS.label) }
                         )
@@ -216,7 +234,8 @@ fun HelloMusicApp(
                             searchQuery = searchQuery,
                             onSearchQueryChange = viewModel::updateSearchQuery,
                             onRequestPermission = onRequestAudioPermission,
-                            onRefresh = viewModel::refreshLibrary,
+                            onRefresh = { viewModel.refreshLibrary(triggerMediaRescan = true) },
+                            onPickFolder = onPickMusicFolder,
                             onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
                             onPlayQueue = viewModel::playQueue,
                             onPlayShuffled = viewModel::playShuffled,

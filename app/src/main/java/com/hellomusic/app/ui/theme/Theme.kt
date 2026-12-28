@@ -5,7 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
@@ -25,66 +26,106 @@ import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val HelloMusicDarkScheme = darkColorScheme(
-    primary = Color(0xFFB8A1FF),
-    onPrimary = Color(0xFF1A1033),
-    primaryContainer = Color(0xFF332659),
-    onPrimaryContainer = Color(0xFFE8DEFF),
-    secondary = Color(0xFF8BE9FD),
-    onSecondary = Color(0xFF0A2429),
-    background = Color(0xFF0E0E13),
-    onBackground = Color(0xFFF3F3F7),
-    surface = Color(0xFF15151D),
-    onSurface = Color(0xFFF3F3F7),
-    surfaceVariant = Color(0xFF1F1F2B),
-    onSurfaceVariant = Color(0xFFA6A6B8),
-    outline = Color(0xFF343447),
-    error = Color(0xFFFF6B81)
+object EditorialColors {
+    val Paper = Color(0xFFF7F5F2)
+    val CardWhite = Color(0xFFFFFFFF)
+    val NavSurface = Color(0xFFFAF9F6)
+    val Stone = Color(0xFFEFECE7)
+    val Hairline = Color(0xFFE6E1D9)
+    val Charcoal = Color(0xFF1D1C1A)
+    val MutedGray = Color(0xFF6F6B64)
+    val SoftGray = Color(0xFF9A948B)
+    val Terracotta = Color(0xFFD95D39)
+    val TerracottaSoft = Color(0xFFFBECE6)
+    val ErrorRed = Color(0xFFC0392B)
+    val WarmHaloDefault = Color(0xFFF1DDD3)
+}
+
+private val HelloMusicLightScheme = lightColorScheme(
+    primary = EditorialColors.Terracotta,
+    onPrimary = Color.White,
+    primaryContainer = EditorialColors.TerracottaSoft,
+    onPrimaryContainer = Color(0xFF5D2111),
+    secondary = EditorialColors.Charcoal,
+    onSecondary = Color.White,
+    secondaryContainer = EditorialColors.Stone,
+    onSecondaryContainer = EditorialColors.Charcoal,
+    background = EditorialColors.Paper,
+    onBackground = EditorialColors.Charcoal,
+    surface = EditorialColors.CardWhite,
+    onSurface = EditorialColors.Charcoal,
+    surfaceVariant = EditorialColors.Stone,
+    onSurfaceVariant = EditorialColors.MutedGray,
+    outline = EditorialColors.Hairline,
+    error = EditorialColors.ErrorRed
 )
 
 private val HelloMusicTypography = Typography(
+    headlineLarge = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.5).sp
+    ),
     headlineMedium = TextStyle(
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.Bold,
         fontSize = 26.sp,
         lineHeight = 32.sp,
-        letterSpacing = (-0.5).sp
+        letterSpacing = (-0.4).sp
     ),
     titleLarge = TextStyle(
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp
     ),
     titleMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
+        fontSize = 15.sp,
+        lineHeight = 21.sp
     ),
     bodyMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp
+    ),
+    bodySmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 16.sp
     ),
     labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 10.5.sp,
+        lineHeight = 14.sp
     )
 )
 
 @Composable
 fun HelloMusicTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = HelloMusicDarkScheme,
+        colorScheme = HelloMusicLightScheme,
         typography = HelloMusicTypography,
         content = content
     )
 }
 
 data class DynamicArtworkColors(
-    val backgroundTop: Color,
-    val backgroundBottom: Color,
+    val haloColor: Color,
     val accent: Color,
-    val miniPlayerTint: Color
+    val miniPlayerBg: Color
 )
 
 @Composable
@@ -93,16 +134,15 @@ fun rememberDynamicArtworkColors(
     refreshKey: Long = 0L
 ): DynamicArtworkColors {
     val context = LocalContext.current
-    val defaultTop = Color(0xFF231D38)
-    val defaultBottom = Color(0xFF0E0E13)
-    val defaultAccent = Color(0xFFB8A1FF)
+    val defaultHalo = EditorialColors.WarmHaloDefault
+    val defaultAccent = EditorialColors.Terracotta
 
-    var targetTop by remember { mutableStateOf(defaultTop) }
+    var targetHalo by remember { mutableStateOf(defaultHalo) }
     var targetAccent by remember { mutableStateOf(defaultAccent) }
 
     LaunchedEffect(artModel, refreshKey) {
         if (artModel == null) {
-            targetTop = defaultTop
+            targetHalo = defaultHalo
             targetAccent = defaultAccent
             return@LaunchedEffect
         }
@@ -122,46 +162,52 @@ fun rememberDynamicArtworkColors(
                     ?: return@withContext null
 
                 val palette = Palette.from(bitmap).generate()
-                val darkColorInt = palette.darkVibrantSwatch?.rgb
-                    ?: palette.darkMutedSwatch?.rgb
+                val swatchColorInt = palette.mutedSwatch?.rgb
                     ?: palette.dominantSwatch?.rgb
-                val accentColorInt = palette.lightVibrantSwatch?.rgb
                     ?: palette.vibrantSwatch?.rgb
+                val accentColorInt = palette.vibrantSwatch?.rgb
+                    ?: palette.darkVibrantSwatch?.rgb
                     ?: palette.dominantSwatch?.rgb
 
-                val top = darkColorInt?.let { lerp(Color(it), Color(0xFF0E0E13), 0.35f) } ?: defaultTop
-                val accent = accentColorInt?.let { lerp(Color(it), Color.White, 0.25f) } ?: defaultAccent
-                top to accent
+                // Keep halo soft and airy against the warm cream paper canvas
+                val halo = swatchColorInt?.let {
+                    lerp(Color(it), EditorialColors.Paper, 0.58f)
+                } ?: defaultHalo
+
+                // Keep accent grounded & readable on light paper
+                val accent = accentColorInt?.let {
+                    lerp(Color(it), EditorialColors.Charcoal, 0.22f)
+                } ?: defaultAccent
+
+                halo to accent
             } catch (_: Exception) {
                 null
             }
         }
 
         if (extracted != null) {
-            targetTop = extracted.first
+            targetHalo = extracted.first
             targetAccent = extracted.second
         } else {
-            targetTop = defaultTop
+            targetHalo = defaultHalo
             targetAccent = defaultAccent
         }
     }
 
-    val animatedTop by animateColorAsState(
-        targetValue = targetTop,
+    val animatedHalo by animateColorAsState(
+        targetValue = targetHalo,
         animationSpec = tween(durationMillis = 650),
-        label = "dynamicBgTop"
+        label = "editorialHalo"
     )
     val animatedAccent by animateColorAsState(
         targetValue = targetAccent,
         animationSpec = tween(durationMillis = 650),
-        label = "dynamicAccent"
+        label = "editorialAccent"
     )
-    val miniTint = lerp(animatedTop, Color(0xFF191924), 0.45f)
 
     return DynamicArtworkColors(
-        backgroundTop = animatedTop,
-        backgroundBottom = defaultBottom,
+        haloColor = animatedHalo,
         accent = animatedAccent,
-        miniPlayerTint = miniTint
+        miniPlayerBg = EditorialColors.CardWhite
     )
 }

@@ -162,9 +162,22 @@ class MusicRepository(
         )
     }
 
-    suspend fun refreshLibrary() {
+    suspend fun refreshLibrary(triggerMediaRescan: Boolean = false): String? {
+        if (triggerMediaRescan) {
+            scanner.triggerPublicMediaScan()
+        }
         val overrides = trackOverrideDao.getAllOverrides().associateBy { it.songId }
-        _songs.value = scanner.scanSongs(overrides)
+        val result = scanner.scanSongs(overrides)
+        _songs.value = result.songs
+        return result.errorMessage
+    }
+
+    fun getSavedFolderCount(): Int = scanner.getSavedFolderUris().size
+
+    suspend fun addCustomFolder(uri: android.net.Uri): Int {
+        scanner.addCustomFolderUri(uri)
+        refreshLibrary(triggerMediaRescan = false)
+        return _songs.value.size
     }
 
     suspend fun toggleFavorite(songId: Long) {

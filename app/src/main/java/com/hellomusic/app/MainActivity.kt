@@ -2,10 +2,13 @@ package com.hellomusic.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,10 +36,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         hasAudioPermission = checkAudioPermission()
         if (hasAudioPermission) {
-            viewModel.refreshLibrary()
+            viewModel.refreshLibrary(triggerMediaRescan = true)
         }
         viewModel.checkForUpdates(silent = true)
 
@@ -51,7 +57,28 @@ class MainActivity : ComponentActivity() {
                     val audioGranted = results[requiredAudioPermission()] == true || checkAudioPermission()
                     hasAudioPermission = audioGranted
                     if (audioGranted) {
-                        viewModel.refreshLibrary()
+                        viewModel.refreshLibrary(triggerMediaRescan = true)
+                    }
+                }
+
+                val folderPickerLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocumentTree()
+                ) { treeUri ->
+                    if (treeUri != null) {
+                        runCatching {
+                            contentResolver.takePersistableUriPermission(
+                                treeUri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            )
+                        }.onFailure {
+                            runCatching {
+                                contentResolver.takePersistableUriPermission(
+                                    treeUri,
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                )
+                            }
+                        }
+                        viewModel.addCustomFolderUri(treeUri)
                     }
                 }
 
@@ -94,9 +121,21 @@ class MainActivity : ComponentActivity() {
                     hasAudioPermission = hasAudioPermission,
                     onRequestAudioPermission = {
                         permissionLauncher.launch(requiredStartupPermissions())
+                    },
+                    onPickMusicFolder = {
+                        folderPickerLauncher.launch(null)
                     }
                 )
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val grantedNow = checkAudioPermission()
+        if (grantedNow && !hasAudioPermission) {
+            hasAudioPermission = true
+            viewModel.refreshLibrary(triggerMediaRescan = true)
         }
     }
 
