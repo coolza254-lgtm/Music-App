@@ -1,6 +1,8 @@
 package com.hellomusic.app
 
 import android.app.Application
+import com.hellomusic.app.audio.AudioDeviceMonitor
+import com.hellomusic.app.audio.AudioEffectManager
 import com.hellomusic.app.data.local.HelloMusicDatabase
 import com.hellomusic.app.data.prefs.AppPreferences
 import com.hellomusic.app.data.repository.MusicRepository
@@ -24,6 +26,12 @@ class HelloMusicApplication : Application() {
     lateinit var appPreferences: AppPreferences
         private set
 
+    lateinit var audioDeviceMonitor: AudioDeviceMonitor
+        private set
+
+    lateinit var audioEffectManager: AudioEffectManager
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val database = HelloMusicDatabase.getInstance(this)
@@ -34,5 +42,7 @@ class HelloMusicApplication : Application() {
         playbackController = PlaybackController(this, repository)
         appUpdater = AppUpdater(this)
         appPreferences = AppPreferences(this)
+        audioDeviceMonitor = AudioDeviceMonitor(this)
+        audioEffectManager = AudioEffectManager(this, audioDeviceMonitor)
     }
 }

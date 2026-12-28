@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
             app.repository,
             app.playbackController,
             app.appUpdater,
-            app.appPreferences
+            app.appPreferences,
+            app.audioEffectManager
         )
     }
 
@@ -137,6 +138,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        viewModel.refreshAudioDevice()
         val grantedNow = checkAudioPermission()
         if (grantedNow && !hasAudioPermission) {
             hasAudioPermission = true

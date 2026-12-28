@@ -75,6 +75,7 @@ fun NowPlayingScreen(
     dynamicColors: DynamicArtworkColors,
     isFavorite: Boolean,
     showAudioQuality: Boolean,
+    eqEnabled: Boolean,
     onCollapse: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
@@ -84,6 +85,7 @@ fun NowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onToggleFavorite: (Song) -> Unit,
     onToggleShowAudioQuality: () -> Unit,
+    onOpenEqualizer: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenAddToPlaylist: (Song) -> Unit,
@@ -458,6 +460,14 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.Bedtime,
                         contentDescription = "ตั้งเวลาปิดเพลง",
                         tint = if (playbackState.sleepTimer.isActive) EditorialColors.Terracotta else EditorialColors.Charcoal,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+                IconButton(onClick = onOpenEqualizer) {
+                    Icon(
+                        imageVector = Icons.Rounded.GraphicEq,
+                        contentDescription = "Equalizer & หูฟัง",
+                        tint = if (eqEnabled) EditorialColors.Terracotta else EditorialColors.Charcoal,
                         modifier = Modifier.size(23.dp)
                     )
                 }

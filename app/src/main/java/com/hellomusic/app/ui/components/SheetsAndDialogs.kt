@@ -672,7 +672,11 @@ fun AddToPlaylistSheet(
 fun DisplaySettingsSheet(
     showAudioQuality: Boolean,
     currentVersionName: String,
+    connectedDeviceLabel: String,
+    eqSummaryLabel: String,
     onToggleAudioQuality: (Boolean) -> Unit,
+    onOpenEqualizer: () -> Unit,
+    onOpenGalaxyWearable: () -> Unit,
     onPickFolder: () -> Unit,
     onRefreshLibrary: () -> Unit,
     onCheckUpdates: () -> Unit,
@@ -694,6 +698,44 @@ fun DisplaySettingsSheet(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        onDismiss()
+                        onOpenEqualizer()
+                    }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Equalizer & โปรไฟล์หูฟัง",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "$connectedDeviceLabel • $eqSummaryLabel",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(onClick = {
+                        onDismiss()
+                        onOpenGalaxyWearable()
+                    }) {
+                        Text("Wearable")
+                    }
+                }
+            }
 
             Surface(
                 shape = RoundedCornerShape(14.dp),

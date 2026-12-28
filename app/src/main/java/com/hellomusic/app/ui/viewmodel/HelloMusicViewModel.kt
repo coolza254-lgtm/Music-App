@@ -4,6 +4,8 @@ import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.hellomusic.app.audio.AudioEffectManager
+import com.hellomusic.app.audio.EqualizerUiState
 import com.hellomusic.app.data.model.Album
 import com.hellomusic.app.data.model.Artist
 import com.hellomusic.app.data.model.DeleteFileResult
@@ -45,7 +47,8 @@ class HelloMusicViewModel(
     private val repository: MusicRepository,
     private val playbackController: PlaybackController,
     private val appUpdater: AppUpdater,
-    private val appPreferences: AppPreferences
+    private val appPreferences: AppPreferences,
+    private val audioEffectManager: AudioEffectManager
 ) : ViewModel() {
 
     val songs: StateFlow<List<Song>> = repository.songs
@@ -53,6 +56,7 @@ class HelloMusicViewModel(
     val updateState: StateFlow<UpdateState> = appUpdater.state
     val currentVersionName: String = appUpdater.currentVersionName
     val showAudioQuality: StateFlow<Boolean> = appPreferences.showAudioQuality
+    val equalizerState: StateFlow<EqualizerUiState> = audioEffectManager.uiState
 
     private var enrichJob: Job? = null
 
@@ -335,15 +339,37 @@ class HelloMusicViewModel(
         appUpdater.dismiss()
     }
 
+    // Equalizer & Earbuds Profile
+    fun setEqEnabled(enabled: Boolean) = audioEffectManager.setEnabled(enabled)
+    fun setEqAutoSwitch(autoSwitch: Boolean) = audioEffectManager.setAutoSwitchPerDevice(autoSwitch)
+    fun applyEqPreset(presetId: String) = audioEffectManager.applyPreset(presetId)
+    fun setEqBandLevel(bandIndex: Int, levelMb: Int) = audioEffectManager.setBandLevel(bandIndex, levelMb)
+    fun setBassBoost(strength: Int) = audioEffectManager.setBassBoost(strength)
+    fun resetEqForCurrentDevice() = audioEffectManager.resetCurrentDevice()
+    fun refreshAudioDevice() = audioEffectManager.refreshDevice()
+    fun openGalaxyWearable() {
+        val opened = audioEffectManager.openGalaxyWearable()
+        if (!opened) {
+            _snackbarMessage.value = "ไม่พบแอพ Galaxy Wearable หรือหน้าตั้งค่า Bluetooth"
+        }
+    }
+
     class Factory(
         private val repository: MusicRepository,
         private val playbackController: PlaybackController,
         private val appUpdater: AppUpdater,
-        private val appPreferences: AppPreferences
+        private val appPreferences: AppPreferences,
+        private val audioEffectManager: AudioEffectManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return HelloMusicViewModel(repository, playbackController, appUpdater, appPreferences) as T
+            return HelloMusicViewModel(
+                repository,
+                playbackController,
+                appUpdater,
+                appPreferences,
+                audioEffectManager
+            ) as T
         }
     }
 }
