@@ -32,3 +32,6 @@ captures/
 *.jks
 *.keystore
 .DS_Store
+
+# Kotlin daemon error logs
+.kotlin/
