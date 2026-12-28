@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -91,6 +91,7 @@ fun LibraryScreen(
     hasPermission: Boolean,
     isScanning: Boolean,
     currentVersionName: String,
+    showAudioQuality: Boolean,
     songs: List<Song>,
     folders: List<MusicFolder>,
     albums: List<Album>,
@@ -102,7 +103,7 @@ fun LibraryScreen(
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
     onPickFolder: () -> Unit,
-    onCheckUpdates: () -> Unit,
+    onOpenSettings: () -> Unit,
     onPlayQueue: (List<Song>, Int) -> Unit,
     onPlayShuffled: (List<Song>) -> Unit,
     onPlayNext: (Song) -> Unit,
@@ -160,14 +161,6 @@ fun LibraryScreen(
                         )
                     }
                 }
-                IconButton(onClick = onCheckUpdates) {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = "ตรวจสอบอัปเดต",
-                        tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
                 IconButton(onClick = onRefresh) {
                     if (isScanning) {
                         CircularProgressIndicator(
@@ -183,6 +176,14 @@ fun LibraryScreen(
                             modifier = Modifier.size(22.dp)
                         )
                     }
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "การแสดงผลและตั้งค่า",
+                        tint = EditorialColors.Charcoal,
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
             }
         }
@@ -324,6 +325,7 @@ fun LibraryScreen(
                                 song = song,
                                 isCurrent = song.id == currentSongId,
                                 isFavorite = song.id in favoriteIds,
+                                showAudioQuality = showAudioQuality,
                                 showDivider = idx < songs.lastIndex,
                                 onClick = { onPlayQueue(songs, idx) },
                                 onPlayNext = { onPlayNext(song) },
@@ -595,6 +597,7 @@ fun CollectionDetailScreen(
     detail: SongCollectionDetail,
     favoriteIds: Set<Long>,
     currentSongId: Long?,
+    showAudioQuality: Boolean,
     onBack: () -> Unit,
     onPlayQueue: (List<Song>, Int) -> Unit,
     onPlayShuffled: (List<Song>) -> Unit,
@@ -695,6 +698,7 @@ fun CollectionDetailScreen(
                     song = song,
                     isCurrent = song.id == currentSongId,
                     isFavorite = song.id in favoriteIds,
+                    showAudioQuality = showAudioQuality,
                     showDivider = idx < detail.songs.lastIndex,
                     onClick = { onPlayQueue(detail.songs, idx) },
                     onPlayNext = { onPlayNext(song) },

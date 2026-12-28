@@ -13,6 +13,7 @@ import com.hellomusic.app.data.model.PlaylistWithSongs
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.data.model.TagEditRequest
 import com.hellomusic.app.data.model.TagEditResult
+import com.hellomusic.app.data.prefs.AppPreferences
 import com.hellomusic.app.data.repository.MusicRepository
 import com.hellomusic.app.data.tagger.DetailedTags
 import com.hellomusic.app.playback.PlaybackController
@@ -21,6 +22,7 @@ import com.hellomusic.app.updater.AppUpdater
 import com.hellomusic.app.updater.ReleaseInfo
 import com.hellomusic.app.updater.UpdateState
 import java.io.File
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,13 +44,17 @@ data class PendingDeletePermission(
 class HelloMusicViewModel(
     private val repository: MusicRepository,
     private val playbackController: PlaybackController,
-    private val appUpdater: AppUpdater
+    private val appUpdater: AppUpdater,
+    private val appPreferences: AppPreferences
 ) : ViewModel() {
 
     val songs: StateFlow<List<Song>> = repository.songs
     val playbackState: StateFlow<PlaybackUiState> = playbackController.uiState
     val updateState: StateFlow<UpdateState> = appUpdater.state
     val currentVersionName: String = appUpdater.currentVersionName
+    val showAudioQuality: StateFlow<Boolean> = appPreferences.showAudioQuality
+
+    private var enrichJob: Job? = null
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -112,6 +118,7 @@ class HelloMusicViewModel(
             } else if (triggerMediaRescan) {
                 _snackbarMessage.value = "พบทั้งหมด ${songs.value.size} เพลง"
             }
+            startQualityEnrichment()
         }
     }
 
@@ -121,7 +128,23 @@ class HelloMusicViewModel(
             val count = repository.addCustomFolder(uri)
             _isScanning.value = false
             _snackbarMessage.value = "เพิ่มโฟลเดอร์เพลงแล้ว • พบทั้งหมด $count เพลง"
+            startQualityEnrichment()
         }
+    }
+
+    private fun startQualityEnrichment() {
+        enrichJob?.cancel()
+        enrichJob = viewModelScope.launch {
+            repository.enrichAudioQuality()
+        }
+    }
+
+    fun setShowAudioQuality(enabled: Boolean) {
+        appPreferences.setShowAudioQuality(enabled)
+    }
+
+    fun toggleShowAudioQuality() {
+        appPreferences.setShowAudioQuality(!showAudioQuality.value)
     }
 
     fun updateSearchQuery(query: String) {
@@ -315,11 +338,12 @@ class HelloMusicViewModel(
     class Factory(
         private val repository: MusicRepository,
         private val playbackController: PlaybackController,
-        private val appUpdater: AppUpdater
+        private val appUpdater: AppUpdater,
+        private val appPreferences: AppPreferences
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return HelloMusicViewModel(repository, playbackController, appUpdater) as T
+            return HelloMusicViewModel(repository, playbackController, appUpdater, appPreferences) as T
         }
     }
 }

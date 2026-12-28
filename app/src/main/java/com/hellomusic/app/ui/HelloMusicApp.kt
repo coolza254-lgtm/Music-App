@@ -37,6 +37,7 @@ import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.ui.components.AddToPlaylistSheet
 import com.hellomusic.app.ui.components.AppUpdateDialog
 import com.hellomusic.app.ui.components.CreatePlaylistDialog
+import com.hellomusic.app.ui.components.DisplaySettingsSheet
 import com.hellomusic.app.ui.components.MiniPlayerBar
 import com.hellomusic.app.ui.components.QueueSheet
 import com.hellomusic.app.ui.components.SleepTimerSheet
@@ -78,6 +79,7 @@ fun HelloMusicApp(
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val showAudioQuality by viewModel.showAudioQuality.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
@@ -93,6 +95,7 @@ fun HelloMusicApp(
     var showSleepTimer by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
+    var showSettingsSheet by remember { mutableStateOf(false) }
     var songForPlaylistPicker by remember { mutableStateOf<Song?>(null) }
     var songForTagEditor by remember { mutableStateOf<Song?>(null) }
 
@@ -208,6 +211,7 @@ fun HelloMusicApp(
                         detail = resolvedDetail,
                         favoriteIds = favoriteIds,
                         currentSongId = playbackState.currentSong?.id,
+                        showAudioQuality = showAudioQuality,
                         onBack = { activeDetail = null },
                         onPlayQueue = viewModel::playQueue,
                         onPlayShuffled = viewModel::playShuffled,
@@ -225,6 +229,7 @@ fun HelloMusicApp(
                             hasPermission = hasAudioPermission,
                             isScanning = isScanning,
                             currentVersionName = viewModel.currentVersionName,
+                            showAudioQuality = showAudioQuality,
                             songs = filteredSongs,
                             folders = folders,
                             albums = albums,
@@ -236,7 +241,7 @@ fun HelloMusicApp(
                             onRequestPermission = onRequestAudioPermission,
                             onRefresh = { viewModel.refreshLibrary(triggerMediaRescan = true) },
                             onPickFolder = onPickMusicFolder,
-                            onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
+                            onOpenSettings = { showSettingsSheet = true },
                             onPlayQueue = viewModel::playQueue,
                             onPlayShuffled = viewModel::playShuffled,
                             onPlayNext = viewModel::playNext,
@@ -277,6 +282,7 @@ fun HelloMusicApp(
                 playbackState = playbackState,
                 dynamicColors = dynamicColors,
                 isFavorite = currentSong != null && currentSong.id in favoriteIds,
+                showAudioQuality = showAudioQuality,
                 onCollapse = { showNowPlaying = false },
                 onTogglePlayPause = viewModel::togglePlayPause,
                 onSkipNext = viewModel::skipNext,
@@ -285,6 +291,7 @@ fun HelloMusicApp(
                 onToggleShuffle = viewModel::toggleShuffle,
                 onCycleRepeat = viewModel::cycleRepeatMode,
                 onToggleFavorite = { viewModel.toggleFavorite(it.id) },
+                onToggleShowAudioQuality = viewModel::toggleShowAudioQuality,
                 onOpenSleepTimer = { showSleepTimer = true },
                 onOpenQueue = { showQueue = true },
                 onOpenAddToPlaylist = { songForPlaylistPicker = it },
@@ -345,6 +352,18 @@ fun HelloMusicApp(
             },
             onCreateNew = { showCreatePlaylist = true },
             onDismiss = { songForPlaylistPicker = null }
+        )
+    }
+
+    if (showSettingsSheet) {
+        DisplaySettingsSheet(
+            showAudioQuality = showAudioQuality,
+            currentVersionName = viewModel.currentVersionName,
+            onToggleAudioQuality = viewModel::setShowAudioQuality,
+            onPickFolder = onPickMusicFolder,
+            onRefreshLibrary = { viewModel.refreshLibrary(triggerMediaRescan = true) },
+            onCheckUpdates = { viewModel.checkForUpdates(silent = false) },
+            onDismiss = { showSettingsSheet = false }
         )
     }
 

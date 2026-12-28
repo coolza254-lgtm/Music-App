@@ -29,7 +29,12 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: HelloMusicViewModel by viewModels {
         val app = application as HelloMusicApplication
-        HelloMusicViewModel.Factory(app.repository, app.playbackController, app.appUpdater)
+        HelloMusicViewModel.Factory(
+            app.repository,
+            app.playbackController,
+            app.appUpdater,
+            app.appPreferences
+        )
     }
 
     private var hasAudioPermission by mutableStateOf(false)

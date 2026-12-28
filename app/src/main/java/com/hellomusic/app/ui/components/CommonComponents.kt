@@ -157,10 +157,28 @@ fun AlbumArtwork(
 }
 
 @Composable
+fun HiResBadge(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(4.dp),
+        color = EditorialColors.TerracottaSoft,
+        border = BorderStroke(0.6.dp, EditorialColors.Terracotta.copy(alpha = 0.45f))
+    ) {
+        Text(
+            text = "Hi-Res",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = EditorialColors.Terracotta,
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+        )
+    }
+}
+
+@Composable
 fun SongListItem(
     song: Song,
     isCurrent: Boolean,
     isFavorite: Boolean,
+    showAudioQuality: Boolean = true,
     onClick: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
@@ -229,17 +247,29 @@ fun SongListItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = EditorialColors.Stone
-                ) {
-                    Text(
-                        text = song.formatLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EditorialColors.MutedGray,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
-                    )
+                if (showAudioQuality) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        if (song.isHiRes) {
+                            HiResBadge()
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = EditorialColors.Stone
+                        ) {
+                            Text(
+                                text = song.compactQualityLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EditorialColors.MutedGray,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
+                            )
+                        }
+                    }
                 }
             }
 

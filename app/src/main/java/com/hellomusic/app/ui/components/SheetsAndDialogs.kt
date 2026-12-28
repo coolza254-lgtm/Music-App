@@ -261,8 +261,9 @@ fun TagEditorSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
+                    val hiResTag = if (song.isHiRes) "Hi-Res · " else ""
                     Text(
-                        text = "ข้อมูลไฟล์: ${song.formatLabel} • ${formatFileSize(song.sizeBytes)} • ${formatDuration(song.durationMs)}",
+                        text = "$hiResTag${song.detailedQualityLabel} • ${formatFileSize(song.sizeBytes)} • ${formatDuration(song.durationMs)}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -661,6 +662,101 @@ fun AddToPlaylistSheet(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DisplaySettingsSheet(
+    showAudioQuality: Boolean,
+    currentVersionName: String,
+    onToggleAudioQuality: (Boolean) -> Unit,
+    onPickFolder: () -> Unit,
+    onRefreshLibrary: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "การแสดงผลและตั้งค่า",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggleAudioQuality(!showAudioQuality) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "แสดงคุณภาพเสียง",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "แสดงประเภทไฟล์, Bitrate และป้าย Hi-Res ในรายการเพลงและหน้าเล่นเพลง",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    androidx.compose.material3.Switch(
+                        checked = showAudioQuality,
+                        onCheckedChange = onToggleAudioQuality
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+
+            OutlinedButton(
+                onClick = {
+                    onDismiss()
+                    onPickFolder()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("เลือกโฟลเดอร์เพลงเอง (Download / Gemini)")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    onDismiss()
+                    onRefreshLibrary()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("สแกนคลังเพลงใหม่")
+            }
+
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    onCheckUpdates()
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("ตรวจสอบอัปเดต (เวอร์ชันปัจจุบัน v$currentVersionName)")
             }
         }
     }

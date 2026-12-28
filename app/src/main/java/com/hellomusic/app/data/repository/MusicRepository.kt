@@ -17,6 +17,7 @@ import com.hellomusic.app.data.model.TagEditRequest
 import com.hellomusic.app.data.model.TagEditResult
 import com.hellomusic.app.data.model.TopArtistStat
 import com.hellomusic.app.data.model.TopSongStat
+import com.hellomusic.app.data.scanner.AudioQualityInspector
 import com.hellomusic.app.data.scanner.MediaStoreScanner
 import com.hellomusic.app.data.tagger.AudioTagEditor
 import com.hellomusic.app.data.tagger.DetailedTags
@@ -30,7 +31,8 @@ import kotlinx.coroutines.flow.map
 class MusicRepository(
     private val scanner: MediaStoreScanner,
     private val database: HelloMusicDatabase,
-    private val tagEditor: AudioTagEditor
+    private val tagEditor: AudioTagEditor,
+    private val qualityInspector: AudioQualityInspector
 ) {
     private val favoriteDao = database.favoriteDao()
     private val playlistDao = database.playlistDao()
@@ -168,8 +170,43 @@ class MusicRepository(
         }
         val overrides = trackOverrideDao.getAllOverrides().associateBy { it.songId }
         val result = scanner.scanSongs(overrides)
-        _songs.value = result.songs
+        _songs.value = result.songs.map { song ->
+            if (song.bitrateKbps <= 0) {
+                val fast = qualityInspector.estimateFast(song.sizeBytes, song.durationMs)
+                song.copy(bitrateKbps = fast.bitrateKbps)
+            } else song
+        }
         return result.errorMessage
+    }
+
+    suspend fun enrichAudioQuality() {
+        val current = _songs.value
+        if (current.isEmpty()) return
+        val updated = current.toMutableList()
+        var changed = false
+        for (i in current.indices) {
+            val song = current[i]
+            val info = qualityInspector.inspect(song)
+            val newBitrate = if (info.bitrateKbps > 0) info.bitrateKbps else song.bitrateKbps
+            val newSampleRate = if (info.sampleRateHz > 0) info.sampleRateHz else song.sampleRateHz
+            val newBitDepth = if (info.bitDepth > 0) info.bitDepth else song.bitDepth
+            if (newBitrate != song.bitrateKbps ||
+                newSampleRate != song.sampleRateHz ||
+                newBitDepth != song.bitDepth
+            ) {
+                updated[i] = song.copy(
+                    bitrateKbps = newBitrate,
+                    sampleRateHz = newSampleRate,
+                    bitDepth = newBitDepth
+                )
+                changed = true
+            }
+            // Emit progressively for snappy UX on large libraries
+            if (changed && (i % 12 == 11 || i == current.lastIndex)) {
+                _songs.value = updated.toList()
+                changed = false
+            }
+        }
     }
 
     fun getSavedFolderCount(): Int = scanner.getSavedFolderUris().size

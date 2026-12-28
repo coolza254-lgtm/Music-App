@@ -24,11 +24,11 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
@@ -64,6 +64,7 @@ import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.playback.PlaybackUiState
 import com.hellomusic.app.playback.RepeatModeUi
 import com.hellomusic.app.ui.components.AlbumArtwork
+import com.hellomusic.app.ui.components.HiResBadge
 import com.hellomusic.app.ui.components.formatDuration
 import com.hellomusic.app.ui.theme.DynamicArtworkColors
 import com.hellomusic.app.ui.theme.EditorialColors
@@ -73,6 +74,7 @@ fun NowPlayingScreen(
     playbackState: PlaybackUiState,
     dynamicColors: DynamicArtworkColors,
     isFavorite: Boolean,
+    showAudioQuality: Boolean,
     onCollapse: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
@@ -81,6 +83,7 @@ fun NowPlayingScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onToggleFavorite: (Song) -> Unit,
+    onToggleShowAudioQuality: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenAddToPlaylist: (Song) -> Unit,
@@ -163,6 +166,24 @@ fun NowPlayingScreen(
                             onClick = {
                                 overflowExpanded = false
                                 onOpenAddToPlaylist(song)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (showAudioQuality) "ซ่อนข้อมูลคุณภาพเสียง" else "แสดงคุณภาพเสียง (Bitrate / Hi-Res)"
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.GraphicEq,
+                                    null,
+                                    tint = if (showAudioQuality) EditorialColors.Terracotta else EditorialColors.Charcoal
+                                )
+                            },
+                            onClick = {
+                                overflowExpanded = false
+                                onToggleShowAudioQuality()
                             }
                         )
                         DropdownMenuItem(
@@ -286,7 +307,32 @@ fun NowPlayingScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            if (showAudioQuality) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (song.isHiRes) {
+                        HiResBadge()
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = EditorialColors.Stone
+                    ) {
+                        Text(
+                            text = song.detailedQualityLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = EditorialColors.MutedGray,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
 
             // Delicate Thin Terracotta Scrubber
             Slider(
