@@ -306,7 +306,7 @@ fun NowPlayingScreen(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.02f)
+                    .aspectRatio(0.98f)
             ) {
                 Box(
                     modifier = Modifier
@@ -354,11 +354,13 @@ fun NowPlayingScreen(
                 text = song.title,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontFamily = FontFamily.Serif,
-                    fontSize = 27.sp
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp
                 ),
                 color = EditorialColors.Charcoal,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
+                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
