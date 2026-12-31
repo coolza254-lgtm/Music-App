@@ -145,7 +145,7 @@ fun NowPlayingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 26.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Subtle pull-down indicator pill
@@ -304,7 +304,7 @@ fun NowPlayingScreen(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(0.95f)
+                    .aspectRatio(1.02f)
             ) {
                 Box(
                     modifier = Modifier
@@ -321,15 +321,15 @@ fun NowPlayingScreen(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = Color.White,
                     border = BorderStroke(3.dp, Color.White),
                     modifier = Modifier
-                        .fillMaxWidth(0.84f)
+                        .fillMaxWidth(0.97f)
                         .aspectRatio(1f)
                         .shadow(
                             elevation = 20.dp,
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(22.dp),
                             ambientColor = dynamicColors.haloColor,
                             spotColor = EditorialColors.Charcoal.copy(alpha = 0.16f)
                         )
@@ -509,7 +509,7 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.Shuffle,
                         contentDescription = "สุ่มเพลง",
                         tint = if (playbackState.shuffleEnabled) EditorialColors.Terracotta else EditorialColors.SoftGray,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
 
@@ -521,7 +521,7 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.SkipPrevious,
                         contentDescription = "ก่อนหน้า",
                         tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(42.dp)
                     )
                 }
 
@@ -529,14 +529,14 @@ fun NowPlayingScreen(
                     onClick = onTogglePlayPause,
                     shape = CircleShape,
                     color = EditorialColors.Charcoal,
-                    modifier = Modifier.size(68.dp)
+                    modifier = Modifier.size(80.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (playbackState.isPlaying) "หยุดชั่วคราว" else "เล่น",
                             tint = Color.White,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(44.dp)
                         )
                     }
                 }
@@ -549,7 +549,7 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = "ถัดไป",
                         tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(42.dp)
                     )
                 }
 
@@ -566,7 +566,7 @@ fun NowPlayingScreen(
                         } else {
                             EditorialColors.SoftGray
                         },
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
@@ -584,7 +584,7 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.Bedtime,
                         contentDescription = "ตั้งเวลาปิดเพลง",
                         tint = if (playbackState.sleepTimer.isActive) EditorialColors.Terracotta else EditorialColors.Charcoal,
-                        modifier = Modifier.size(23.dp)
+                        modifier = Modifier.size(27.dp)
                     )
                 }
                 IconButton(onClick = onOpenEqualizer) {
@@ -592,7 +592,7 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.GraphicEq,
                         contentDescription = "Equalizer & หูฟัง",
                         tint = if (eqEnabled) EditorialColors.Terracotta else EditorialColors.Charcoal,
-                        modifier = Modifier.size(23.dp)
+                        modifier = Modifier.size(27.dp)
                     )
                 }
                 IconButton(onClick = onOpenQueue) {
@@ -600,7 +600,7 @@ fun NowPlayingScreen(
                         imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
                         contentDescription = "คิวเพลง",
                         tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(23.dp)
+                        modifier = Modifier.size(27.dp)
                     )
                 }
                 IconButton(onClick = { onOpenTagEditor(song) }) {
@@ -608,7 +608,7 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.Edit,
                         contentDescription = "แก้ไขแท็ก/ปก",
                         tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                 }
                 IconButton(onClick = { onToggleFavorite(song) }) {
@@ -616,7 +616,7 @@ fun NowPlayingScreen(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "ถูกใจ",
                         tint = if (isFavorite) EditorialColors.Terracotta else EditorialColors.Charcoal,
-                        modifier = Modifier.size(23.dp)
+                        modifier = Modifier.size(27.dp)
                     )
                 }
             }
