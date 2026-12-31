@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("HELLO_MUSIC_VERSION_CODE")?.toIntOrNull()) ?: 109
-        versionName = System.getenv("HELLO_MUSIC_VERSION_NAME") ?: "1.0.12"
+        versionName = System.getenv("HELLO_MUSIC_VERSION_NAME") ?: "1.0.15"
 
         buildConfigField("String", "GITHUB_OWNER", "\"coolza254-lgtm\"")
         buildConfigField("String", "GITHUB_REPO", "\"Music-App\"")
@@ -93,6 +93,7 @@ dependencies {
 
     // Image loading & Audio tag editing
     implementation(libs.coil.compose)
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation(libs.jaudiotagger)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)

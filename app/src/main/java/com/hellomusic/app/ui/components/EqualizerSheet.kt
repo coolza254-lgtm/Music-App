@@ -94,26 +94,16 @@ fun EqualizerSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = "Equalizer & หูฟัง",
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
-                        color = EditorialColors.Charcoal
-                    )
-                    Text(
-                        text = if (state.enabled) "เปิดใช้งาน • ${state.activePresetLabel}" else "ปิดอยู่",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (state.enabled) EditorialColors.Terracotta else EditorialColors.MutedGray
-                    )
-                }
-                Switch(
-                    checked = state.enabled,
-                    onCheckedChange = onToggleEnabled
+            Column {
+                Text(
+                    text = "หูฟัง & สัญญาณเสียง",
+                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                    color = EditorialColors.Charcoal
+                )
+                Text(
+                    text = "เสียงต้นฉบับ ไม่มี EQ หรือเอฟเฟกต์",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EditorialColors.MutedGray
                 )
             }
 
@@ -285,175 +275,6 @@ fun EqualizerSheet(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
-            }
-
-            // Preset Chips
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "พรีเซ็ตเสียง",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = EditorialColors.MutedGray
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(end = 4.dp)
-                ) {
-                    items(EqPresets.all, key = { it.id }) { preset ->
-                        val selected = state.activePresetId == preset.id
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onSelectPreset(preset.id) },
-                            label = {
-                                Text(
-                                    text = preset.label,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = EditorialColors.TerracottaSoft,
-                                selectedLabelColor = EditorialColors.Terracotta,
-                                containerColor = EditorialColors.Stone,
-                                labelColor = EditorialColors.Charcoal
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = Color.Transparent,
-                                selectedBorderColor = EditorialColors.Terracotta.copy(alpha = 0.5f)
-                            )
-                        )
-                    }
-                }
-            }
-
-            // Vertical 5-Band EQ Sliders
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = EditorialColors.Paper,
-                border = BorderStroke(0.8.dp, EditorialColors.Hairline),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    state.bands.forEach { band ->
-                        val fraction = if (state.maxLevelMb > state.minLevelMb) {
-                            (band.levelMb - state.minLevelMb).toFloat() /
-                                (state.maxLevelMb - state.minLevelMb).toFloat()
-                        } else 0.5f
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = band.dbLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (state.enabled && band.levelMb != 0) {
-                                    EditorialColors.Terracotta
-                                } else {
-                                    EditorialColors.SoftGray
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            VerticalEqSlider(
-                                value = fraction.coerceIn(0f, 1f),
-                                enabled = state.enabled,
-                                onValueChange = { frac ->
-                                    val target = state.minLevelMb +
-                                        (frac * (state.maxLevelMb - state.minLevelMb)).roundToInt()
-                                    onBandLevelChange(band.index, target)
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = band.label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = EditorialColors.Charcoal
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Bass Boost Slider
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val bassPercent = (state.bassBoostStrength / 10).coerceIn(0, 100)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "เพิ่มเบส (Bass Boost)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EditorialColors.Charcoal
-                    )
-                    Text(
-                        text = "$bassPercent%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (state.enabled && bassPercent > 0) EditorialColors.Terracotta else EditorialColors.MutedGray
-                    )
-                }
-                Slider(
-                    value = state.bassBoostStrength.toFloat(),
-                    valueRange = 0f..1000f,
-                    enabled = state.enabled,
-                    onValueChange = { onBassBoostChange(it.roundToInt()) },
-                    colors = SliderDefaults.colors(
-                        thumbColor = EditorialColors.Terracotta,
-                        activeTrackColor = EditorialColors.Terracotta,
-                        inactiveTrackColor = EditorialColors.Hairline
-                    )
-                )
-            }
-
-            HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
-
-            // Auto-switch per device + Reset
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggleAutoSwitch(!state.autoSwitchPerDevice) }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "สลับโปรไฟล์อัตโนมัติตามหูฟัง",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EditorialColors.Charcoal
-                    )
-                    Text(
-                        text = "จำค่า EQ แยกกันระหว่างลำโพง หูฟังมีสาย และ Galaxy Buds Core",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EditorialColors.MutedGray
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Switch(
-                    checked = state.autoSwitchPerDevice,
-                    onCheckedChange = onToggleAutoSwitch
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = onReset) {
-                    Icon(
-                        imageVector = Icons.Rounded.RestartAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = EditorialColors.MutedGray
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text("รีเซ็ตค่าเสียงของอุปกรณ์นี้", color = EditorialColors.MutedGray)
                 }
             }
         }

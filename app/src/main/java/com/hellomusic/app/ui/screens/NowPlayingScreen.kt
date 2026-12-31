@@ -349,22 +349,26 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.weight(0.45f))
 
-            // Centered Editorial Serif Title & Artist
+            // Centered Editorial Serif Title (auto-shrinks to a single line) & Artist
+            var titleSize by remember(song.id) { mutableStateOf(26f) }
             Text(
                 text = song.title,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontFamily = FontFamily.Serif,
-                    fontSize = 24.sp,
-                    lineHeight = 30.sp
+                    fontSize = titleSize.sp,
+                    lineHeight = (titleSize + 6f).sp
                 ),
                 color = EditorialColors.Charcoal,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                minLines = 2,
+                maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { r ->
+                    if (r.hasVisualOverflow && titleSize > 17f) titleSize -= 1f
+                },
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = song.artist,
                 style = MaterialTheme.typography.titleMedium.copy(
@@ -589,7 +593,7 @@ fun NowPlayingScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     DockAction(Icons.Rounded.Bedtime, "นอน", playbackState.sleepTimer.isActive, onOpenSleepTimer)
-                    DockAction(Icons.Rounded.GraphicEq, "EQ", eqEnabled, onOpenEqualizer)
+                    DockAction(Icons.Rounded.Headphones, "หูฟัง", false, onOpenEqualizer)
                     DockAction(Icons.AutoMirrored.Rounded.QueueMusic, "คิว", false, onOpenQueue)
                     DockAction(Icons.Rounded.Edit, "แก้ไข", false) { onOpenTagEditor(song) }
                     DockAction(

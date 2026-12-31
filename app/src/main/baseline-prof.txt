@@ -1,0 +1,7 @@
+HSPLcom/hellomusic/app/**->**(**)**
+Landroidx/compose/foundation/lazy/**;
+Landroidx/compose/foundation/gestures/**;
+Landroidx/compose/material3/**;
+Landroidx/compose/runtime/**;
+Landroidx/compose/ui/**;
+Lcoil/**;

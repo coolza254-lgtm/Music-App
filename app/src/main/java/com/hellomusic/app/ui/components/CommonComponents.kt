@@ -57,7 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.playback.PlaybackUiState
@@ -125,30 +125,26 @@ fun AlbumArtwork(
                     .data(model)
                     .memoryCacheKey("${model}_${refreshKey}")
                     .diskCacheKey("${model}_${refreshKey}")
-                    .crossfade(true)
+                    .crossfade(120)
                     .build()
             }
-            SubcomposeAsyncImage(
-                model = request,
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                error = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(fallbackGradient),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MusicNote,
-                            contentDescription = null,
-                            tint = EditorialColors.Terracotta.copy(alpha = 0.7f),
-                            modifier = Modifier.size(iconSize)
-                        )
-                    }
-                }
-            )
+            var failed by remember(model, refreshKey) { mutableStateOf(false) }
+            if (failed) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = EditorialColors.Terracotta.copy(alpha = 0.7f),
+                    modifier = Modifier.size(iconSize)
+                )
+            } else {
+                AsyncImage(
+                    model = request,
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    onError = { failed = true }
+                )
+            }
         } else {
             Icon(
                 imageVector = Icons.Rounded.MusicNote,

@@ -35,17 +35,7 @@ class HelloMusicService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
-        // Attach Equalizer & BassBoost to ExoPlayer's audio session
-        if (player.audioSessionId > 0) {
-            app.audioEffectManager.attachAudioSession(player.audioSessionId)
-        }
         player.addListener(object : Player.Listener {
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                if (audioSessionId > 0) {
-                    app.audioEffectManager.attachAudioSession(audioSessionId)
-                }
-            }
-
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 app.outputAudioMonitor.updateIsPlaying(isPlaying)
                 pushAudioFormat(app, player.audioFormat)
