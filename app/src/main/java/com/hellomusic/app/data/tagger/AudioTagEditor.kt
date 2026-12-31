@@ -100,10 +100,18 @@ class AudioTagEditor(
         var fileTagsWritten = false
 
         try {
-            // Check write access up-front by opening an output stream or catching SecurityException
+            // Copy original audio file to tempFile and verify it is readable & non-empty
             context.contentResolver.openInputStream(song.contentUri)?.use { input ->
-                FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                FileOutputStream(tempFile).use { output ->
+                    input.copyTo(output)
+                    output.flush()
+                }
             } ?: return@withContext TagEditResult.Error("ไม่สามารถอ่านไฟล์เพลงได้")
+
+            val originalSize = tempFile.length()
+            if (originalSize <= 1024L) {
+                return@withContext TagEditResult.Error("ไฟล์ต้นฉบับว่างเปล่าหรือไม่สมบูรณ์")
+            }
 
             val canTagWithJAudioTagger = ext in setOf("mp3", "flac", "m4a", "mp4", "ogg", "wma", "aiff", "wav")
             if (canTagWithJAudioTagger) {
@@ -150,15 +158,28 @@ class AudioTagEditor(
 
                     audioFile.commit()
 
-                    // Write modified temp file back to MediaStore URI
-                    context.contentResolver.openOutputStream(song.contentUri, "wt")?.use { out ->
-                        tempFile.inputStream().use { input -> input.copyTo(out) }
+                    // Verify tempFile was NOT truncated or corrupted by JAudioTagger before writing back
+                    val newSize = tempFile.length()
+                    val isValidTemp = tempFile.exists() && newSize > 1024L && newSize >= (originalSize * 0.5).toLong()
+                    if (!isValidTemp) {
+                        fileTagsWritten = false
+                    } else {
+                        val outStream = runCatching {
+                            context.contentResolver.openOutputStream(song.contentUri, "rwt")
+                        }.getOrNull() ?: context.contentResolver.openOutputStream(song.contentUri, "wt")
+
+                        if (outStream != null) {
+                            outStream.use { out ->
+                                tempFile.inputStream().use { input -> input.copyTo(out) }
+                                out.flush()
+                            }
+                            fileTagsWritten = true
+                        }
                     }
-                    fileTagsWritten = true
                 } catch (sec: SecurityException) {
                     return@withContext handleSecurityException(sec, request)
                 } catch (_: Exception) {
-                    // Format might not support some tag frames (e.g., cover art in WAV) — fallback to MediaStore + Room override
+                    // Format might not support some tag frames — keep original file untouched & fallback to Room override
                     fileTagsWritten = false
                 }
             }
