@@ -67,6 +67,7 @@ fun EqualizerSheet(
     showOutputMonitor: Boolean,
     outputMonitor: OutputMonitorUiState,
     onRequestBluetoothPermission: () -> Unit,
+    onAssociateBluetoothDevice: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onToggleAutoSwitch: (Boolean) -> Unit,
     onSelectPreset: (String) -> Unit,
@@ -229,6 +230,27 @@ fun EqualizerSheet(
                                         color = EditorialColors.Terracotta
                                     )
                                 }
+                            } else if (outputMonitor.needsCompanionAssociationPrompt) {
+                                OutlinedButton(
+                                    onClick = onAssociateBluetoothDevice,
+                                    border = BorderStroke(0.9.dp, EditorialColors.Terracotta),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = EditorialColors.CardWhite,
+                                        contentColor = EditorialColors.Terracotta
+                                    ),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "เชื่อมโยง ${outputMonitor.shortDeviceName} เพื่ออ่าน Codec จริง",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -255,7 +277,7 @@ fun EqualizerSheet(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = if (state.galaxyWearableInstalled) {
-                                "เปิดแอพ Galaxy Wearable (ANC / Touch / แบตเตอรี่)"
+                                "เปิด Galaxy Wearable (ANC / Touch)"
                             } else {
                                 "เปิดการตั้งค่า Bluetooth"
                             },

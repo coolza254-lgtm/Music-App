@@ -6,7 +6,15 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.companion.AssociationInfo
+import android.companion.AssociationRequest
+import android.companion.BluetoothDeviceFilter
+import android.companion.CompanionDeviceManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -21,7 +29,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
 import java.util.Locale
+import java.util.regex.Pattern
+
+enum class BluetoothAccessState {
+    NOT_BLUETOOTH,
+    OK,
+    NEEDS_PERMISSION,
+    NEEDS_COMPANION_ASSOCIATION,
+    WAITING_FOR_STATUS,
+    BLOCKED_BY_SYSTEM
+}
 
 data class DecoderStreamInfo(
     val codecLabel: String = "",
@@ -49,7 +69,11 @@ data class OutputMonitorUiState(
     val decoder: DecoderStreamInfo = DecoderStreamInfo(),
     val bluetoothCodec: BluetoothCodecSnapshot? = null,
     val hasBluetoothPermission: Boolean = false,
-    val isBluetoothReadingSupported: Boolean = false,
+    val isBluetoothReadingSupported: Boolean = true,
+    val bluetoothAccessState: BluetoothAccessState = BluetoothAccessState.NOT_BLUETOOTH,
+    val bluetoothErrorDetail: String = "",
+    val activeBluetoothAddress: String = "",
+    val isDeviceAssociated: Boolean = false,
     val isPlaying: Boolean = false,
     val shortDeviceName: String = "",
     val compactOutputLabel: String = "",
@@ -58,6 +82,7 @@ data class OutputMonitorUiState(
     val capabilitySummary: String = "",
     val statusHint: String = "",
     val needsBluetoothPermissionPrompt: Boolean = false,
+    val needsCompanionAssociationPrompt: Boolean = false,
     val isDirectLossless: Boolean = false
 ) {
     /**
@@ -134,19 +159,6 @@ data class OutputMonitorUiState(
                     else ->
                         "ส่งผ่าน Bluetooth (${bt.codecName})"
                 }
-            } else if (!hasBluetoothPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val fallbackSpec = formatBitAndRate(outBitDepth, outSampleRate)
-                resolvedOutput = if (fallbackSpec.isNotBlank()) {
-                    "Bluetooth · AudioTrack $fallbackSpec"
-                } else {
-                    "Bluetooth (ยังไม่ได้อนุญาตอ่าน Codec)"
-                }
-                resolvedCompact = listOfNotNull(
-                    shortDeviceName.ifBlank { null },
-                    "BT",
-                    "แตะเพื่อดู Codec"
-                ).joinToString(" · ")
-                resolvedHint = "อนุญาตสิทธิ์ Bluetooth (อุปกรณ์ใกล้เคียง) เพื่ออ่าน Codec และอัตราบิตขาออกจริงของหูฟัง"
             } else {
                 val fallbackSpec = formatBitAndRate(outBitDepth, outSampleRate)
                 resolvedOutput = if (fallbackSpec.isNotBlank()) {
@@ -154,21 +166,48 @@ data class OutputMonitorUiState(
                 } else {
                     "Bluetooth A2DP"
                 }
-                resolvedCompact = listOfNotNull(
-                    shortDeviceName.ifBlank { null },
-                    "BT",
-                    if (outSampleRate > 0) formatSampleRate(outSampleRate) else null
-                ).joinToString(" · ")
-                resolvedHint = "Android รุ่นนี้จำกัดการอ่าน Codec Bluetooth โดยตรง • แสดงค่าฝั่ง AudioTrack ของเครื่องแทน"
+                when (bluetoothAccessState) {
+                    BluetoothAccessState.NEEDS_PERMISSION -> {
+                        resolvedCompact = listOfNotNull(
+                            shortDeviceName.ifBlank { null },
+                            "BT",
+                            "แตะเพื่อดู Codec"
+                        ).joinToString(" · ")
+                        resolvedHint = "อนุญาตสิทธิ์ Bluetooth (อุปกรณ์ใกล้เคียง) เพื่ออ่าน Codec และอัตราบิตขาออกจริงของหูฟัง"
+                    }
+                    BluetoothAccessState.NEEDS_COMPANION_ASSOCIATION -> {
+                        resolvedCompact = listOfNotNull(
+                            shortDeviceName.ifBlank { null },
+                            "BT",
+                            "เชื่อมโยงเพื่อดู Codec"
+                        ).joinToString(" · ")
+                        resolvedHint = "Android 13+ ต้องเชื่อมโยงหูฟังผ่านระบบ Companion 1 ครั้ง เพื่อให้แอพอ่าน Codec และ Bitrate ขาออกจริงได้ (ไม่ใช้ root / ไม่ส่งข้อมูลออกนอกเครื่อง)"
+                    }
+                    BluetoothAccessState.WAITING_FOR_STATUS -> {
+                        resolvedCompact = listOfNotNull(
+                            shortDeviceName.ifBlank { null },
+                            "BT",
+                            if (outSampleRate > 0) formatSampleRate(outSampleRate) else null
+                        ).joinToString(" · ")
+                        resolvedHint = "กำลังรอข้อมูล Codec จากระบบ Bluetooth • หากยังไม่อัปเดตลองกดเล่นเพลงหรือปิด-เปิดหูฟังอีกครั้ง"
+                    }
+                    else -> {
+                        resolvedCompact = listOfNotNull(
+                            shortDeviceName.ifBlank { null },
+                            "BT",
+                            if (outSampleRate > 0) formatSampleRate(outSampleRate) else null
+                        ).joinToString(" · ")
+                        val detailSuffix = if (bluetoothErrorDetail.isNotBlank()) " ($bluetoothErrorDetail)" else ""
+                        resolvedHint = "Android/One UI รุ่นนี้จำกัดการอ่าน Codec Bluetooth โดยตรง$detailSuffix • แสดงค่าฝั่ง AudioTrack แทน"
+                    }
+                }
             }
         } else {
             val outSpec = formatBitAndRate(outBitDepth, outSampleRate)
             val isResampled = effectiveSourceSampleRate > 0 &&
                 decoder.outputSampleRateHz > 0 &&
                 decoder.outputSampleRateHz != effectiveSourceSampleRate
-            val pcmKbps = if (effectiveSourceBitrate > 0 && !song.isLossless) {
-                "$effectiveSourceBitrate kbps"
-            } else if (effectiveSourceBitrate > 0) {
+            val pcmKbps = if (effectiveSourceBitrate > 0) {
                 "$effectiveSourceBitrate kbps"
             } else {
                 ""
@@ -216,11 +255,16 @@ class OutputAudioMonitor(
     private var pollingJob: Job? = null
     private var monitoringEnabled = true
     private var sheetVisible = false
+    private var codecBroadcastRegistered = false
 
     private val _decoderInfo = MutableStateFlow(DecoderStreamInfo())
     private val _btCodec = MutableStateFlow<BluetoothCodecSnapshot?>(null)
     private val _hasBtPermission = MutableStateFlow(checkBluetoothConnectPermission())
     private val _btReadingSupported = MutableStateFlow(true)
+    private val _btAccessState = MutableStateFlow(BluetoothAccessState.NOT_BLUETOOTH)
+    private val _btErrorDetail = MutableStateFlow("")
+    private val _activeBtAddress = MutableStateFlow("")
+    private val _isDeviceAssociated = MutableStateFlow(false)
 
     private val _uiState = MutableStateFlow(buildUiState(deviceMonitor.currentDevice.value))
     val uiState: StateFlow<OutputMonitorUiState> = _uiState.asStateFlow()
@@ -237,12 +281,33 @@ class OutputAudioMonitor(
             if (profile == BluetoothProfile.A2DP) {
                 a2dpProxy = null
                 _btCodec.value = null
+                _btAccessState.value = BluetoothAccessState.WAITING_FOR_STATUS
                 emitState()
             }
         }
     }
 
+    private val codecConfigReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ACTION_CODEC_CONFIG_CHANGED) return
+            val statusObj = extractCodecStatusExtra(intent)
+            if (statusObj != null) {
+                val snapshot = parseCodecStatusObject(statusObj, deviceMonitor.currentDevice.value)
+                if (snapshot != null) {
+                    _btCodec.value = snapshot
+                    _btAccessState.value = BluetoothAccessState.OK
+                    _btReadingSupported.value = true
+                    _btErrorDetail.value = ""
+                    emitState()
+                    return
+                }
+            }
+            refreshBluetoothCodecNow()
+        }
+    }
+
     init {
+        registerCodecBroadcastReceiver()
         scope.launch {
             deviceMonitor.currentDevice.collect { device ->
                 _hasBtPermission.value = checkBluetoothConnectPermission()
@@ -251,6 +316,10 @@ class OutputAudioMonitor(
                     refreshBluetoothCodecNow()
                 } else {
                     _btCodec.value = null
+                    _activeBtAddress.value = ""
+                    _isDeviceAssociated.value = false
+                    _btAccessState.value = BluetoothAccessState.NOT_BLUETOOTH
+                    _btErrorDetail.value = ""
                 }
                 emitState()
                 updatePollingState()
@@ -322,15 +391,122 @@ class OutputAudioMonitor(
             refreshBluetoothCodecNow()
         } else {
             _btCodec.value = null
+            _btAccessState.value = BluetoothAccessState.NOT_BLUETOOTH
+            _btErrorDetail.value = ""
         }
         emitState()
+    }
+
+    /**
+     * Launches Android's official CompanionDeviceManager association dialog for the connected
+     * Bluetooth headset. On Android 12–16+ (including Samsung One UI), associating the headset
+     * once grants permission to query real A2DP codec status without root or ADB.
+     */
+    fun requestCompanionAssociation(
+        onIntentSender: (IntentSender) -> Unit,
+        onCompleted: () -> Unit,
+        onMessage: (String) -> Unit
+    ) {
+        val manager = context.getSystemService(Context.COMPANION_DEVICE_SERVICE) as? CompanionDeviceManager
+        if (manager == null) {
+            onMessage("อุปกรณ์นี้ไม่รองรับ CompanionDeviceManager")
+            return
+        }
+
+        val activeName = deviceMonitor.currentDevice.value.displayName
+        val macAddress = _activeBtAddress.value.takeIf { it.isNotBlank() }
+
+        startAssociationRequest(
+            manager = manager,
+            macAddress = macAddress,
+            nameFilter = activeName.takeIf { it.isNotBlank() && it != "หูฟัง Bluetooth" },
+            allowFallbackUnfiltered = true,
+            onIntentSender = onIntentSender,
+            onCompleted = onCompleted,
+            onMessage = onMessage
+        )
+    }
+
+    private fun startAssociationRequest(
+        manager: CompanionDeviceManager,
+        macAddress: String?,
+        nameFilter: String?,
+        allowFallbackUnfiltered: Boolean,
+        onIntentSender: (IntentSender) -> Unit,
+        onCompleted: () -> Unit,
+        onMessage: (String) -> Unit
+    ) {
+        val filterBuilder = BluetoothDeviceFilter.Builder()
+        var singleDevice = false
+        if (!macAddress.isNullOrBlank()) {
+            runCatching {
+                filterBuilder.setAddress(macAddress.uppercase(Locale.US))
+                singleDevice = true
+            }
+        } else if (!nameFilter.isNullOrBlank()) {
+            runCatching {
+                filterBuilder.setNamePattern(Pattern.compile(Pattern.quote(nameFilter), Pattern.CASE_INSENSITIVE))
+            }
+        }
+
+        val request = AssociationRequest.Builder()
+            .addDeviceFilter(filterBuilder.build())
+            .setSingleDevice(singleDevice)
+            .build()
+
+        val callback = object : CompanionDeviceManager.Callback() {
+            override fun onAssociationPending(intentSender: IntentSender) {
+                onIntentSender(intentSender)
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onDeviceFound(chooserLauncher: IntentSender) {
+                onIntentSender(chooserLauncher)
+            }
+
+            override fun onAssociationCreated(associationInfo: AssociationInfo) {
+                refreshNow()
+                onCompleted()
+            }
+
+            override fun onFailure(error: CharSequence?) {
+                if (allowFallbackUnfiltered && (!macAddress.isNullOrBlank() || !nameFilter.isNullOrBlank())) {
+                    // Some One UI builds fail to match an already-connected headset by MAC; retry with open picker.
+                    startAssociationRequest(
+                        manager = manager,
+                        macAddress = null,
+                        nameFilter = null,
+                        allowFallbackUnfiltered = false,
+                        onIntentSender = onIntentSender,
+                        onCompleted = onCompleted,
+                        onMessage = onMessage
+                    )
+                } else {
+                    val reason = error?.toString()?.takeIf { it.isNotBlank() } ?: "ไม่พบอุปกรณ์"
+                    onMessage("เชื่อมโยงหูฟังไม่สำเร็จ: $reason")
+                }
+            }
+        }
+
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.associate(request, context.mainExecutor, callback)
+            } else {
+                @Suppress("DEPRECATION")
+                manager.associate(request, callback, null)
+            }
+        }.onFailure { err ->
+            onMessage("เปิดหน้าเชื่อมโยงหูฟังไม่ได้: ${err.localizedMessage ?: err.javaClass.simpleName}")
+        }
     }
 
     private fun updatePollingState() {
         val shouldPoll = monitoringEnabled &&
             deviceMonitor.currentDevice.value.kind == OutputDeviceKind.BLUETOOTH &&
             (_decoderInfo.value.isPlaying || sheetVisible) &&
-            _hasBtPermission.value
+            _hasBtPermission.value &&
+            _btAccessState.value != BluetoothAccessState.NEEDS_COMPANION_ASSOCIATION &&
+            _btAccessState.value != BluetoothAccessState.BLOCKED_BY_SYSTEM
 
         if (shouldPoll && pollingJob?.isActive != true) {
             pollingJob = scope.launch {
@@ -356,6 +532,25 @@ class OutputAudioMonitor(
         }
     }
 
+    private fun isDeviceAssociatedWithApp(address: String): Boolean {
+        if (address.isBlank()) return false
+        val manager = context.getSystemService(Context.COMPANION_DEVICE_SERVICE) as? CompanionDeviceManager
+            ?: return false
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.myAssociations.any { info ->
+                    val mac = info.deviceMacAddress?.toString().orEmpty()
+                    mac.equals(address, ignoreCase = true)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                manager.associations.any { mac ->
+                    mac.equals(address, ignoreCase = true)
+                }
+            }
+        }.getOrDefault(false)
+    }
+
     private fun ensureA2dpProxyIfPermitted() {
         if (a2dpProxy != null || proxyRequested || !checkBluetoothConnectPermission()) return
         val adapter = getBluetoothAdapter() ?: return
@@ -365,6 +560,20 @@ class OutputAudioMonitor(
         }.getOrDefault(false)
         if (!ok) {
             proxyRequested = false
+        }
+    }
+
+    private fun registerCodecBroadcastReceiver() {
+        if (codecBroadcastRegistered) return
+        runCatching {
+            val filter = IntentFilter(ACTION_CODEC_CONFIG_CHANGED)
+            ContextCompat.registerReceiver(
+                context,
+                codecConfigReceiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            codecBroadcastRegistered = true
         }
     }
 
@@ -379,94 +588,188 @@ class OutputAudioMonitor(
     private fun refreshBluetoothCodecNow() {
         if (!checkBluetoothConnectPermission()) {
             _btCodec.value = null
+            _btAccessState.value = BluetoothAccessState.NEEDS_PERMISSION
+            _btErrorDetail.value = ""
             emitState()
             return
         }
         val proxy = a2dpProxy ?: run {
+            _btAccessState.value = BluetoothAccessState.WAITING_FOR_STATUS
             ensureA2dpProxyIfPermitted()
+            emitState()
             return
         }
-        val snapshot = runCatching {
-            readCodecStatusViaReflection(proxy, deviceMonitor.currentDevice.value)
-        }.onFailure {
-            _btReadingSupported.value = false
-        }.getOrNull()
 
-        if (snapshot != null) {
-            _btReadingSupported.value = true
-        }
-        _btCodec.value = snapshot
-        emitState()
-    }
-
-    private fun readCodecStatusViaReflection(
-        a2dp: BluetoothA2dp,
-        activeOutput: OutputDeviceInfo
-    ): BluetoothCodecSnapshot? {
+        val activeOutput = deviceMonitor.currentDevice.value
         val connectedDevices: List<BluetoothDevice> = runCatching {
-            a2dp.connectedDevices
+            proxy.connectedDevices
         }.getOrDefault(emptyList())
 
-        val targetDevice = connectedDevices.firstOrNull { bt ->
-            val btName = runCatching { bt.name }.getOrNull()?.trim().orEmpty()
-            btName.isNotEmpty() && activeOutput.displayName.contains(btName, ignoreCase = true)
-        } ?: connectedDevices.firstOrNull() ?: return null
-
-        val getCodecStatusMethod = a2dp.javaClass.methods.firstOrNull {
-            it.name == "getCodecStatus" && it.parameterTypes.size == 1
-        } ?: run {
-            _btReadingSupported.value = false
-            return null
+        val targetDevice = resolveTargetA2dpDevice(proxy, connectedDevices, activeOutput)
+        if (targetDevice == null) {
+            _btCodec.value = null
+            _btAccessState.value = BluetoothAccessState.WAITING_FOR_STATUS
+            _btErrorDetail.value = ""
+            emitState()
+            return
         }
 
-        val status = getCodecStatusMethod.invoke(a2dp, targetDevice) ?: return null
-        val config = status.javaClass.methods.firstOrNull {
-            it.name == "getCodecConfig" && it.parameterTypes.isEmpty()
-        }?.invoke(status) ?: return null
+        val targetAddress = runCatching { targetDevice.address }.getOrNull().orEmpty()
+        _activeBtAddress.value = targetAddress
+        val associated = isDeviceAssociatedWithApp(targetAddress)
+        _isDeviceAssociated.value = associated
+
+        val getCodecStatusMethod = findMethod(
+            proxy.javaClass,
+            "getCodecStatus",
+            BluetoothDevice::class.java
+        ) ?: findMethod(
+            BluetoothA2dp::class.java,
+            "getCodecStatus",
+            BluetoothDevice::class.java
+        )
+
+        if (getCodecStatusMethod == null) {
+            _btCodec.value = null
+            _btReadingSupported.value = false
+            _btAccessState.value = BluetoothAccessState.BLOCKED_BY_SYSTEM
+            _btErrorDetail.value = "ไม่พบ API getCodecStatus"
+            emitState()
+            updatePollingState()
+            return
+        }
+
+        val status = try {
+            invokeUnwrapped(getCodecStatusMethod, proxy, targetDevice)
+        } catch (sec: SecurityException) {
+            _btCodec.value = null
+            _btReadingSupported.value = false
+            if (!associated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                _btAccessState.value = BluetoothAccessState.NEEDS_COMPANION_ASSOCIATION
+                _btErrorDetail.value = ""
+            } else {
+                _btAccessState.value = BluetoothAccessState.BLOCKED_BY_SYSTEM
+                _btErrorDetail.value = "SecurityException"
+            }
+            emitState()
+            updatePollingState()
+            return
+        } catch (t: Throwable) {
+            _btCodec.value = null
+            _btReadingSupported.value = false
+            val name = t.javaClass.simpleName
+            if (!associated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                (t.message?.contains("BLUETOOTH_PRIVILEGED", ignoreCase = true) == true ||
+                    name.contains("Security", ignoreCase = true))
+            ) {
+                _btAccessState.value = BluetoothAccessState.NEEDS_COMPANION_ASSOCIATION
+                _btErrorDetail.value = ""
+            } else {
+                _btAccessState.value = BluetoothAccessState.BLOCKED_BY_SYSTEM
+                _btErrorDetail.value = name
+            }
+            emitState()
+            updatePollingState()
+            return
+        }
+
+        if (status == null) {
+            _btCodec.value = null
+            _btAccessState.value = if (!associated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                BluetoothAccessState.NEEDS_COMPANION_ASSOCIATION
+            } else {
+                BluetoothAccessState.WAITING_FOR_STATUS
+            }
+            _btErrorDetail.value = ""
+            emitState()
+            return
+        }
+
+        val snapshot = parseCodecStatusObject(status, activeOutput)
+        if (snapshot != null) {
+            _btCodec.value = snapshot
+            _btReadingSupported.value = true
+            _btAccessState.value = BluetoothAccessState.OK
+            _btErrorDetail.value = ""
+        } else {
+            _btCodec.value = null
+            _btAccessState.value = BluetoothAccessState.WAITING_FOR_STATUS
+            _btErrorDetail.value = ""
+        }
+        emitState()
+        updatePollingState()
+    }
+
+    private fun resolveTargetA2dpDevice(
+        proxy: BluetoothA2dp,
+        connected: List<BluetoothDevice>,
+        activeOutput: OutputDeviceInfo
+    ): BluetoothDevice? {
+        if (connected.isEmpty()) return null
+        if (connected.size == 1) return connected.first()
+
+        // Try hidden getActiveDevice() if multiple Bluetooth audio devices are connected
+        val activeFromProxy = runCatching {
+            val m = findMethod(proxy.javaClass, "getActiveDevice")
+                ?: findMethod(BluetoothA2dp::class.java, "getActiveDevice")
+            m?.let { invokeUnwrapped(it, proxy) as? BluetoothDevice }
+        }.getOrNull()
+        if (activeFromProxy != null && connected.contains(activeFromProxy)) {
+            return activeFromProxy
+        }
+
+        return connected.firstOrNull { bt ->
+            val btName = runCatching { bt.name }.getOrNull()?.trim().orEmpty()
+            btName.isNotEmpty() && activeOutput.displayName.contains(btName, ignoreCase = true)
+        } ?: connected.first()
+    }
+
+    private fun parseCodecStatusObject(
+        status: Any,
+        activeOutput: OutputDeviceInfo
+    ): BluetoothCodecSnapshot? {
+        val getCodecConfig = findMethod(status.javaClass, "getCodecConfig") ?: return null
+        val config = runCatching { invokeUnwrapped(getCodecConfig, status) }.getOrNull() ?: return null
 
         val codecType = runCatching {
-            config.javaClass.methods.firstOrNull {
-                it.name == "getCodecType" && it.parameterTypes.isEmpty()
-            }?.invoke(config) as? Int ?: -1
+            findMethod(config.javaClass, "getCodecType")?.let {
+                invokeUnwrapped(it, config) as? Int
+            } ?: -1
         }.getOrDefault(-1)
 
-        val rawCodecName = runCatching {
-            config.javaClass.methods.firstOrNull {
-                it.name == "getCodecName" && it.parameterTypes.isEmpty()
-            }?.invoke(config) as? String ?: ""
-        }.getOrDefault("")
+        val rawCodecName = readCodecNameFromConfig(config)
 
         val sampleRateMask = runCatching {
-            config.javaClass.methods.firstOrNull {
-                it.name == "getSampleRate" && it.parameterTypes.isEmpty()
-            }?.invoke(config) as? Int ?: 0
+            findMethod(config.javaClass, "getSampleRate")?.let {
+                invokeUnwrapped(it, config) as? Int
+            } ?: 0
         }.getOrDefault(0)
 
         val bitsPerSampleMask = runCatching {
-            config.javaClass.methods.firstOrNull {
-                it.name == "getBitsPerSample" && it.parameterTypes.isEmpty()
-            }?.invoke(config) as? Int ?: 0
+            findMethod(config.javaClass, "getBitsPerSample")?.let {
+                invokeUnwrapped(it, config) as? Int
+            } ?: 0
         }.getOrDefault(0)
 
         val codecSpecific1 = runCatching {
-            config.javaClass.methods.firstOrNull {
-                it.name == "getCodecSpecific1" && it.parameterTypes.isEmpty()
-            }?.invoke(config) as? Long ?: 0L
+            findMethod(config.javaClass, "getCodecSpecific1")?.let {
+                invokeUnwrapped(it, config) as? Long
+            } ?: 0L
         }.getOrDefault(0L)
 
         // Read selectable capabilities reported by the phone + earbuds handshake
         val selectableNames = runCatching {
-            val list = status.javaClass.methods.firstOrNull {
-                it.name == "getCodecsSelectableCapabilities" && it.parameterTypes.isEmpty()
-            }?.invoke(status) as? List<*> ?: emptyList<Any>()
+            val list = findMethod(status.javaClass, "getCodecsSelectableCapabilities")?.let {
+                invokeUnwrapped(it, status) as? List<*>
+            } ?: emptyList<Any>()
             list.mapNotNull { cap ->
                 if (cap == null) return@mapNotNull null
-                val cType = cap.javaClass.methods.firstOrNull {
-                    it.name == "getCodecType" && it.parameterTypes.isEmpty()
-                }?.invoke(cap) as? Int ?: -1
-                val cName = cap.javaClass.methods.firstOrNull {
-                    it.name == "getCodecName" && it.parameterTypes.isEmpty()
-                }?.invoke(cap) as? String ?: ""
+                val cType = runCatching {
+                    findMethod(cap.javaClass, "getCodecType")?.let {
+                        invokeUnwrapped(it, cap) as? Int
+                    } ?: -1
+                }.getOrDefault(-1)
+                val cName = readCodecNameFromConfig(cap)
                 normalizeCodecName(cType, cName, activeOutput.isGalaxyBuds)
             }.distinct()
         }.getOrDefault(emptyList())
@@ -489,6 +792,49 @@ class OutputAudioMonitor(
             rawCodecType = codecType,
             selectableCodecNames = selectableNames
         )
+    }
+
+    private fun readCodecNameFromConfig(config: Any): String {
+        // Android 15+ (API 35) prefers BluetoothCodecType via getExtendedCodecType()
+        val extName = runCatching {
+            val extType = findMethod(config.javaClass, "getExtendedCodecType")?.let {
+                invokeUnwrapped(it, config)
+            }
+            extType?.let {
+                findMethod(it.javaClass, "getCodecName")?.let { m ->
+                    invokeUnwrapped(m, it) as? String
+                }
+            }
+        }.getOrNull()
+        if (!extName.isNullOrBlank()) return extName
+
+        return runCatching {
+            findMethod(config.javaClass, "getCodecName")?.let {
+                invokeUnwrapped(it, config) as? String
+            }.orEmpty()
+        }.getOrDefault("")
+    }
+
+    private fun extractCodecStatusExtra(intent: Intent): Any? {
+        return runCatching {
+            @Suppress("DEPRECATION")
+            intent.extras?.get(EXTRA_CODEC_STATUS)
+        }.getOrNull()
+    }
+
+    private fun findMethod(clazz: Class<*>, name: String, vararg paramTypes: Class<*>): Method? {
+        return runCatching { clazz.getMethod(name, *paramTypes) }.getOrNull()
+            ?: runCatching {
+                clazz.getDeclaredMethod(name, *paramTypes).apply { isAccessible = true }
+            }.getOrNull()
+    }
+
+    private fun invokeUnwrapped(method: Method, target: Any, vararg args: Any?): Any? {
+        return try {
+            method.invoke(target, *args)
+        } catch (e: InvocationTargetException) {
+            throw (e.targetException ?: e.cause ?: e)
+        }
     }
 
     private fun normalizeCodecName(
@@ -592,11 +938,16 @@ class OutputAudioMonitor(
         val bt = _btCodec.value
         val dec = _decoderInfo.value
         val hasPerm = _hasBtPermission.value
+        val access = _btAccessState.value
         val shortName = shortenDeviceName(device)
         val capability = buildCapabilitySummary(device, bt, hasPerm)
-        val needsPrompt = device.kind == OutputDeviceKind.BLUETOOTH &&
+        val needsPerm = device.kind == OutputDeviceKind.BLUETOOTH &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             !hasPerm
+        val needsCompanion = device.kind == OutputDeviceKind.BLUETOOTH &&
+            hasPerm &&
+            bt == null &&
+            access == BluetoothAccessState.NEEDS_COMPANION_ASSOCIATION
 
         return OutputMonitorUiState(
             device = device,
@@ -604,6 +955,10 @@ class OutputAudioMonitor(
             bluetoothCodec = bt,
             hasBluetoothPermission = hasPerm,
             isBluetoothReadingSupported = _btReadingSupported.value,
+            bluetoothAccessState = access,
+            bluetoothErrorDetail = _btErrorDetail.value,
+            activeBluetoothAddress = _activeBtAddress.value,
+            isDeviceAssociated = _isDeviceAssociated.value,
             isPlaying = dec.isPlaying,
             shortDeviceName = shortName,
             compactOutputLabel = shortName,
@@ -611,7 +966,8 @@ class OutputAudioMonitor(
             outputSummary = "",
             capabilitySummary = capability,
             statusHint = "",
-            needsBluetoothPermissionPrompt = needsPrompt,
+            needsBluetoothPermissionPrompt = needsPerm,
+            needsCompanionAssociationPrompt = needsCompanion,
             isDirectLossless = false
         )
     }
@@ -659,6 +1015,10 @@ class OutputAudioMonitor(
     fun release() {
         pollingJob?.cancel()
         pollingJob = null
+        if (codecBroadcastRegistered) {
+            runCatching { context.unregisterReceiver(codecConfigReceiver) }
+            codecBroadcastRegistered = false
+        }
         val proxy = a2dpProxy
         if (proxy != null) {
             runCatching {
@@ -667,6 +1027,12 @@ class OutputAudioMonitor(
             a2dpProxy = null
         }
         proxyRequested = false
+    }
+
+    companion object {
+        private const val ACTION_CODEC_CONFIG_CHANGED =
+            "android.bluetooth.a2dp.profile.action.CODEC_CONFIG_CHANGED"
+        private const val EXTRA_CODEC_STATUS = "android.bluetooth.extra.CODEC_STATUS"
     }
 }
 

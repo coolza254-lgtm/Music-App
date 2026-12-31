@@ -74,6 +74,12 @@ class MainActivity : ComponentActivity() {
                     viewModel.refreshOutputMonitor()
                 }
 
+                val companionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.StartIntentSenderForResult()
+                ) { result ->
+                    viewModel.onCompanionAssociationResult(result.resultCode == Activity.RESULT_OK)
+                }
+
                 val folderPickerLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.OpenDocumentTree()
                 ) { treeUri ->
@@ -140,6 +146,13 @@ class MainActivity : ComponentActivity() {
                             bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
                         } else {
                             viewModel.refreshOutputMonitor()
+                        }
+                    },
+                    onAssociateBluetoothDevice = {
+                        viewModel.requestCompanionAssociation { intentSender ->
+                            companionLauncher.launch(
+                                IntentSenderRequest.Builder(intentSender).build()
+                            )
                         }
                     },
                     onPickMusicFolder = {

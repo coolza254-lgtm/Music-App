@@ -182,6 +182,25 @@ class HelloMusicViewModel(
         outputAudioMonitor.setSheetVisible(visible)
     }
 
+    fun requestCompanionAssociation(onIntentSender: (IntentSender) -> Unit) {
+        outputAudioMonitor.requestCompanionAssociation(
+            onIntentSender = onIntentSender,
+            onCompleted = {
+                _snackbarMessage.value = "เชื่อมโยงหูฟังเรียบร้อยแล้ว กำลังอ่าน Codec จริง..."
+            },
+            onMessage = { msg ->
+                _snackbarMessage.value = msg
+            }
+        )
+    }
+
+    fun onCompanionAssociationResult(granted: Boolean) {
+        outputAudioMonitor.refreshNow()
+        if (granted) {
+            _snackbarMessage.value = "เชื่อมโยงหูฟังเรียบร้อยแล้ว"
+        }
+    }
+
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
     }

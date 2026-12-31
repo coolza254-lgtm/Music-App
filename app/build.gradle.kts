@@ -13,8 +13,8 @@ android {
         applicationId = "com.hellomusic.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("HELLO_MUSIC_VERSION_CODE")?.toIntOrNull()) ?: 108
-        versionName = System.getenv("HELLO_MUSIC_VERSION_NAME") ?: "1.0.8"
+        versionCode = (System.getenv("HELLO_MUSIC_VERSION_CODE")?.toIntOrNull()) ?: 109
+        versionName = System.getenv("HELLO_MUSIC_VERSION_NAME") ?: "1.0.9"
 
         buildConfigField("String", "GITHUB_OWNER", "\"coolza254-lgtm\"")
         buildConfigField("String", "GITHUB_REPO", "\"Music-App\"")

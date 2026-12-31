@@ -65,6 +65,7 @@ fun HelloMusicApp(
     hasAudioPermission: Boolean,
     onRequestAudioPermission: () -> Unit,
     onRequestBluetoothPermission: () -> Unit,
+    onAssociateBluetoothDevice: () -> Unit,
     onPickMusicFolder: () -> Unit
 ) {
     val context = LocalContext.current
@@ -410,6 +411,7 @@ fun HelloMusicApp(
             showOutputMonitor = showOutputMonitor,
             outputMonitor = resolvedOutputMonitor,
             onRequestBluetoothPermission = onRequestBluetoothPermission,
+            onAssociateBluetoothDevice = onAssociateBluetoothDevice,
             onToggleEnabled = viewModel::setEqEnabled,
             onToggleAutoSwitch = viewModel::setEqAutoSwitch,
             onSelectPreset = viewModel::applyEqPreset,
