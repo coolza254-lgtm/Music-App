@@ -305,7 +305,8 @@ fun HelloMusicApp(
                 onOpenSleepTimer = { showSleepTimer = true },
                 onOpenQueue = { showQueue = true },
                 onOpenAddToPlaylist = { songForPlaylistPicker = it },
-                onOpenTagEditor = { songForTagEditor = it }
+                onOpenTagEditor = { songForTagEditor = it },
+                onShareSong = { viewModel.shareSongToInstagram(context, it) }
             )
         }
     }

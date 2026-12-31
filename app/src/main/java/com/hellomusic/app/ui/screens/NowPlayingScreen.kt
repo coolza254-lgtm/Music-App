@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -89,7 +90,8 @@ fun NowPlayingScreen(
     onOpenSleepTimer: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenAddToPlaylist: (Song) -> Unit,
-    onOpenTagEditor: (Song) -> Unit
+    onOpenTagEditor: (Song) -> Unit,
+    onShareSong: (Song) -> Unit
 ) {
     val song = playbackState.currentSong ?: return
 
@@ -154,6 +156,20 @@ fun NowPlayingScreen(
                         onDismissRequest = { overflowExpanded = false },
                         containerColor = EditorialColors.CardWhite
                     ) {
+                        DropdownMenuItem(
+                            text = { Text("แชร์ลง Instagram Story") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.Share,
+                                    null,
+                                    tint = EditorialColors.Terracotta
+                                )
+                            },
+                            onClick = {
+                                overflowExpanded = false
+                                onShareSong(song)
+                            }
+                        )
                         DropdownMenuItem(
                             text = { Text("แก้ไขแท็ก / ปก / ชื่อไฟล์") },
                             leadingIcon = { Icon(Icons.Rounded.Edit, null) },

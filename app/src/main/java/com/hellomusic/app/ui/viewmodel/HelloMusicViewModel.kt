@@ -367,6 +367,20 @@ class HelloMusicViewModel(
         }
     }
 
+    fun shareSongToInstagram(context: android.content.Context, song: Song) {
+        viewModelScope.launch {
+            _snackbarMessage.value = "กำลังสร้างการ์ดเพลงสำหรับแชร์..."
+            val result = com.hellomusic.app.share.InstagramStoryShareHelper.shareToInstagramStory(
+                context = context,
+                song = song,
+                showAudioQuality = showAudioQuality.value
+            )
+            result.onFailure { err ->
+                _snackbarMessage.value = "แชร์เพลงไม่สำเร็จ: ${err.localizedMessage ?: "เกิดข้อผิดพลาด"}"
+            }
+        }
+    }
+
     class Factory(
         private val repository: MusicRepository,
         private val playbackController: PlaybackController,
