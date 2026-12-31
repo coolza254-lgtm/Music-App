@@ -4,6 +4,7 @@ import android.app.Application
 import com.hellomusic.app.audio.AudioDeviceMonitor
 import com.hellomusic.app.audio.AudioEffectManager
 import com.hellomusic.app.data.local.HelloMusicDatabase
+import com.hellomusic.app.data.local.LibraryCache
 import com.hellomusic.app.data.prefs.AppPreferences
 import com.hellomusic.app.data.repository.MusicRepository
 import com.hellomusic.app.data.scanner.AudioQualityInspector
@@ -35,10 +36,11 @@ class HelloMusicApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         val database = HelloMusicDatabase.getInstance(this)
+        val libraryCache = LibraryCache(this)
         val scanner = MediaStoreScanner(this)
         val qualityInspector = AudioQualityInspector(this)
         val tagEditor = AudioTagEditor(this, database.trackOverrideDao())
-        repository = MusicRepository(scanner, database, tagEditor, qualityInspector)
+        repository = MusicRepository(scanner, database, tagEditor, qualityInspector, libraryCache)
         playbackController = PlaybackController(this, repository)
         appUpdater = AppUpdater(this)
         appPreferences = AppPreferences(this)

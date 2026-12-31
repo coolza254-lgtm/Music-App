@@ -2,6 +2,7 @@ package com.hellomusic.app.data.repository
 
 import com.hellomusic.app.data.local.FavoriteEntity
 import com.hellomusic.app.data.local.HelloMusicDatabase
+import com.hellomusic.app.data.local.LibraryCache
 import com.hellomusic.app.data.local.PlayHistoryEntity
 import com.hellomusic.app.data.local.PlaylistEntity
 import com.hellomusic.app.data.local.PlaylistSongEntity
@@ -32,7 +33,8 @@ class MusicRepository(
     private val scanner: MediaStoreScanner,
     private val database: HelloMusicDatabase,
     private val tagEditor: AudioTagEditor,
-    private val qualityInspector: AudioQualityInspector
+    private val qualityInspector: AudioQualityInspector,
+    private val libraryCache: LibraryCache
 ) {
     private val favoriteDao = database.favoriteDao()
     private val playlistDao = database.playlistDao()
@@ -164,18 +166,29 @@ class MusicRepository(
         )
     }
 
+    suspend fun loadCachedLibrary(): Boolean {
+        val cached = libraryCache.load()
+        if (cached.isNotEmpty()) {
+            _songs.value = cached
+            return true
+        }
+        return false
+    }
+
     suspend fun refreshLibrary(triggerMediaRescan: Boolean = false): String? {
         if (triggerMediaRescan) {
             scanner.triggerPublicMediaScan()
         }
         val overrides = trackOverrideDao.getAllOverrides().associateBy { it.songId }
         val result = scanner.scanSongs(overrides)
-        _songs.value = result.songs.map { song ->
+        val mapped = result.songs.map { song ->
             if (song.bitrateKbps <= 0) {
                 val fast = qualityInspector.estimateFast(song.sizeBytes, song.durationMs)
                 song.copy(bitrateKbps = fast.bitrateKbps)
             } else song
         }
+        _songs.value = mapped
+        libraryCache.save(mapped)
         return result.errorMessage
     }
 
@@ -184,6 +197,7 @@ class MusicRepository(
         if (current.isEmpty()) return
         val updated = current.toMutableList()
         var changed = false
+        var anyUpdated = false
         for (i in current.indices) {
             val song = current[i]
             val info = qualityInspector.inspect(song)
@@ -200,12 +214,16 @@ class MusicRepository(
                     bitDepth = newBitDepth
                 )
                 changed = true
+                anyUpdated = true
             }
             // Emit progressively for snappy UX on large libraries
             if (changed && (i % 12 == 11 || i == current.lastIndex)) {
                 _songs.value = updated.toList()
                 changed = false
             }
+        }
+        if (anyUpdated) {
+            libraryCache.save(_songs.value)
         }
     }
 

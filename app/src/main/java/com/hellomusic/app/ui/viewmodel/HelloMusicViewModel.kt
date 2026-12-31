@@ -112,6 +112,15 @@ class HelloMusicViewModel(
         }
     }
 
+    fun loadLibraryOnStartup() {
+        viewModelScope.launch {
+            val loadedFromCache = repository.loadCachedLibrary()
+            if (!loadedFromCache) {
+                refreshLibrary(triggerMediaRescan = true)
+            }
+        }
+    }
+
     fun refreshLibrary(triggerMediaRescan: Boolean = false) {
         viewModelScope.launch {
             _isScanning.value = true

@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
         )
         hasAudioPermission = checkAudioPermission()
         if (hasAudioPermission) {
-            viewModel.refreshLibrary(triggerMediaRescan = true)
+            viewModel.loadLibraryOnStartup()
         }
         viewModel.checkForUpdates(silent = true)
 
