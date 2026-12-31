@@ -671,10 +671,12 @@ fun AddToPlaylistSheet(
 @Composable
 fun DisplaySettingsSheet(
     showAudioQuality: Boolean,
+    showOutputMonitor: Boolean,
     currentVersionName: String,
     connectedDeviceLabel: String,
     eqSummaryLabel: String,
     onToggleAudioQuality: (Boolean) -> Unit,
+    onToggleOutputMonitor: (Boolean) -> Unit,
     onOpenEqualizer: () -> Unit,
     onOpenGalaxyWearable: () -> Unit,
     onPickFolder: () -> Unit,
@@ -765,6 +767,38 @@ fun DisplaySettingsSheet(
                     androidx.compose.material3.Switch(
                         checked = showAudioQuality,
                         onCheckedChange = onToggleAudioQuality
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggleOutputMonitor(!showOutputMonitor) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "แสดง Bitrate ขาออกหูฟัง (Real-time)",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "แสดง Codec / Bitrate ที่ส่งออกไปยังหูฟังและสเปกที่หูฟังรองรับ",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    androidx.compose.material3.Switch(
+                        checked = showOutputMonitor,
+                        onCheckedChange = onToggleOutputMonitor
                     )
                 }
             }

@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.hellomusic.app.audio.AudioEffectManager
 import com.hellomusic.app.audio.EqualizerUiState
+import com.hellomusic.app.audio.OutputAudioMonitor
+import com.hellomusic.app.audio.OutputMonitorUiState
 import com.hellomusic.app.data.model.Album
 import com.hellomusic.app.data.model.Artist
 import com.hellomusic.app.data.model.DeleteFileResult
@@ -48,7 +50,8 @@ class HelloMusicViewModel(
     private val playbackController: PlaybackController,
     private val appUpdater: AppUpdater,
     private val appPreferences: AppPreferences,
-    private val audioEffectManager: AudioEffectManager
+    private val audioEffectManager: AudioEffectManager,
+    private val outputAudioMonitor: OutputAudioMonitor
 ) : ViewModel() {
 
     val songs: StateFlow<List<Song>> = repository.songs
@@ -56,7 +59,9 @@ class HelloMusicViewModel(
     val updateState: StateFlow<UpdateState> = appUpdater.state
     val currentVersionName: String = appUpdater.currentVersionName
     val showAudioQuality: StateFlow<Boolean> = appPreferences.showAudioQuality
+    val showOutputMonitor: StateFlow<Boolean> = appPreferences.showOutputMonitor
     val equalizerState: StateFlow<EqualizerUiState> = audioEffectManager.uiState
+    val outputMonitorState: StateFlow<OutputMonitorUiState> = outputAudioMonitor.uiState
 
     private var enrichJob: Job? = null
 
@@ -158,6 +163,23 @@ class HelloMusicViewModel(
 
     fun toggleShowAudioQuality() {
         appPreferences.setShowAudioQuality(!showAudioQuality.value)
+    }
+
+    fun setShowOutputMonitor(enabled: Boolean) {
+        appPreferences.setShowOutputMonitor(enabled)
+        outputAudioMonitor.setMonitoringEnabled(enabled)
+    }
+
+    fun toggleShowOutputMonitor() {
+        setShowOutputMonitor(!showOutputMonitor.value)
+    }
+
+    fun refreshOutputMonitor() {
+        outputAudioMonitor.refreshNow()
+    }
+
+    fun setOutputMonitorSheetVisible(visible: Boolean) {
+        outputAudioMonitor.setSheetVisible(visible)
     }
 
     fun updateSearchQuery(query: String) {
@@ -395,7 +417,8 @@ class HelloMusicViewModel(
         private val playbackController: PlaybackController,
         private val appUpdater: AppUpdater,
         private val appPreferences: AppPreferences,
-        private val audioEffectManager: AudioEffectManager
+        private val audioEffectManager: AudioEffectManager,
+        private val outputAudioMonitor: OutputAudioMonitor
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -404,7 +427,8 @@ class HelloMusicViewModel(
                 playbackController,
                 appUpdater,
                 appPreferences,
-                audioEffectManager
+                audioEffectManager,
+                outputAudioMonitor
             ) as T
         }
     }

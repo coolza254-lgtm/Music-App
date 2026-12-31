@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.hellomusic.app.audio.OutputMonitorUiState
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.playback.PlaybackUiState
 import com.hellomusic.app.playback.RepeatModeUi
@@ -81,6 +83,8 @@ fun NowPlayingScreen(
     dynamicColors: DynamicArtworkColors,
     isFavorite: Boolean,
     showAudioQuality: Boolean,
+    showOutputMonitor: Boolean,
+    outputMonitor: OutputMonitorUiState,
     eqEnabled: Boolean,
     onCollapse: () -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -91,6 +95,7 @@ fun NowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onToggleFavorite: (Song) -> Unit,
     onToggleShowAudioQuality: () -> Unit,
+    onToggleShowOutputMonitor: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenQueue: () -> Unit,
@@ -228,6 +233,24 @@ fun NowPlayingScreen(
                             onClick = {
                                 overflowExpanded = false
                                 onToggleShowAudioQuality()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (showOutputMonitor) "ซ่อน Bitrate ขาออกหูฟัง" else "แสดง Bitrate ขาออกหูฟัง (Real-time)"
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.Headphones,
+                                    null,
+                                    tint = if (showOutputMonitor) EditorialColors.Terracotta else EditorialColors.Charcoal
+                                )
+                            },
+                            onClick = {
+                                overflowExpanded = false
+                                onToggleShowOutputMonitor()
                             }
                         )
                         DropdownMenuItem(
@@ -371,6 +394,65 @@ fun NowPlayingScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            if (showOutputMonitor && outputMonitor.compactOutputLabel.isNotBlank()) {
+                Spacer(modifier = Modifier.height(if (showAudioQuality) 6.dp else 10.dp))
+                Surface(
+                    onClick = onOpenEqualizer,
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (outputMonitor.isDirectLossless || playbackState.isPlaying) {
+                        EditorialColors.TerracottaSoft.copy(alpha = 0.72f)
+                    } else {
+                        EditorialColors.Stone
+                    },
+                    border = BorderStroke(
+                        0.6.dp,
+                        if (outputMonitor.isDirectLossless) {
+                            EditorialColors.Terracotta.copy(alpha = 0.45f)
+                        } else {
+                            EditorialColors.Hairline
+                        }
+                    )
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(
+                                    color = if (playbackState.isPlaying) {
+                                        EditorialColors.Terracotta
+                                    } else {
+                                        EditorialColors.SoftGray
+                                    },
+                                    shape = CircleShape
+                                )
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.Headphones,
+                            contentDescription = null,
+                            tint = if (playbackState.isPlaying) {
+                                EditorialColors.Terracotta
+                            } else {
+                                EditorialColors.MutedGray
+                            },
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = outputMonitor.compactOutputLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = EditorialColors.Charcoal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

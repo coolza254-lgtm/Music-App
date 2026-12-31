@@ -34,7 +34,8 @@ class MainActivity : ComponentActivity() {
             app.playbackController,
             app.appUpdater,
             app.appPreferences,
-            app.audioEffectManager
+            app.audioEffectManager,
+            app.outputAudioMonitor
         )
     }
 
@@ -65,6 +66,12 @@ class MainActivity : ComponentActivity() {
                     if (audioGranted) {
                         viewModel.refreshLibrary(triggerMediaRescan = true)
                     }
+                }
+
+                val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission()
+                ) {
+                    viewModel.refreshOutputMonitor()
                 }
 
                 val folderPickerLauncher = rememberLauncherForActivityResult(
@@ -128,6 +135,13 @@ class MainActivity : ComponentActivity() {
                     onRequestAudioPermission = {
                         permissionLauncher.launch(requiredStartupPermissions())
                     },
+                    onRequestBluetoothPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                        } else {
+                            viewModel.refreshOutputMonitor()
+                        }
+                    },
                     onPickMusicFolder = {
                         folderPickerLauncher.launch(null)
                     }
@@ -139,6 +153,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshAudioDevice()
+        viewModel.refreshOutputMonitor()
         val grantedNow = checkAudioPermission()
         if (grantedNow && !hasAudioPermission) {
             hasAudioPermission = true

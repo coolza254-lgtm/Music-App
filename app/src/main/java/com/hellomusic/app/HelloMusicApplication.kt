@@ -3,6 +3,7 @@ package com.hellomusic.app
 import android.app.Application
 import com.hellomusic.app.audio.AudioDeviceMonitor
 import com.hellomusic.app.audio.AudioEffectManager
+import com.hellomusic.app.audio.OutputAudioMonitor
 import com.hellomusic.app.data.local.HelloMusicDatabase
 import com.hellomusic.app.data.local.LibraryCache
 import com.hellomusic.app.data.prefs.AppPreferences
@@ -33,6 +34,9 @@ class HelloMusicApplication : Application() {
     lateinit var audioEffectManager: AudioEffectManager
         private set
 
+    lateinit var outputAudioMonitor: OutputAudioMonitor
+        private set
+
     override fun onCreate() {
         super.onCreate()
         val database = HelloMusicDatabase.getInstance(this)
@@ -46,5 +50,8 @@ class HelloMusicApplication : Application() {
         appPreferences = AppPreferences(this)
         audioDeviceMonitor = AudioDeviceMonitor(this)
         audioEffectManager = AudioEffectManager(this, audioDeviceMonitor)
+        outputAudioMonitor = OutputAudioMonitor(this, audioDeviceMonitor).apply {
+            setMonitoringEnabled(appPreferences.showOutputMonitor.value)
+        }
     }
 }

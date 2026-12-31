@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.media.AudioFormat
 import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
@@ -23,8 +24,13 @@ data class OutputDeviceInfo(
     val displayName: String,
     val kind: OutputDeviceKind,
     val isGalaxyBuds: Boolean = false,
-    val isGalaxyBudsCore: Boolean = false
-)
+    val isGalaxyBudsCore: Boolean = false,
+    val supportedSampleRates: List<Int> = emptyList(),
+    val maxBitDepth: Int = 0
+) {
+    val maxSampleRateHz: Int
+        get() = supportedSampleRates.maxOrNull() ?: 0
+}
 
 class AudioDeviceMonitor(private val context: Context) {
 
@@ -97,6 +103,30 @@ class AudioDeviceMonitor(private val context: Context) {
         }
     }
 
+    private fun extractCapabilities(info: AudioDeviceInfo): Pair<List<Int>, Int> {
+        val sampleRates = runCatching {
+            info.sampleRates.filter { it > 0 }.distinct().sorted()
+        }.getOrDefault(emptyList())
+
+        val encodings = runCatching { info.encodings }.getOrDefault(IntArray(0))
+        val maxBitDepth = encodings.maxOfOrNull { enc ->
+            when (enc) {
+                AudioFormat.ENCODING_PCM_FLOAT -> 32
+                AudioFormat.ENCODING_PCM_16BIT -> 16
+                AudioFormat.ENCODING_PCM_8BIT -> 8
+                else -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    when (enc) {
+                        AudioFormat.ENCODING_PCM_32BIT -> 32
+                        AudioFormat.ENCODING_PCM_24BIT_PACKED -> 24
+                        else -> 0
+                    }
+                } else 0
+            }
+        } ?: 0
+
+        return sampleRates to maxBitDepth
+    }
+
     private fun resolveActiveDevice(): OutputDeviceInfo {
         val devices = runCatching {
             audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
@@ -117,12 +147,15 @@ class AudioDeviceMonitor(private val context: Context) {
             val lower = name.lowercase()
             val isBudsCore = lower.contains("buds core") || lower.contains("sm-r410")
             val isGalaxyBuds = isBudsCore || lower.contains("galaxy buds") || lower.contains("buds")
+            val (rates, maxBits) = extractCapabilities(btDevice)
             return OutputDeviceInfo(
                 key = "bt:${lower}",
                 displayName = name,
                 kind = OutputDeviceKind.BLUETOOTH,
                 isGalaxyBuds = isGalaxyBuds,
-                isGalaxyBudsCore = isBudsCore
+                isGalaxyBudsCore = isBudsCore,
+                supportedSampleRates = rates,
+                maxBitDepth = maxBits
             )
         }
 
@@ -136,10 +169,13 @@ class AudioDeviceMonitor(private val context: Context) {
                 usbDevice.productName?.toString()?.trim().orEmpty()
             } else ""
             val name = rawName.ifBlank { "หูฟัง / DAC USB" }
+            val (rates, maxBits) = extractCapabilities(usbDevice)
             return OutputDeviceInfo(
                 key = "usb:${name.lowercase()}",
                 displayName = name,
-                kind = OutputDeviceKind.USB
+                kind = OutputDeviceKind.USB,
+                supportedSampleRates = rates,
+                maxBitDepth = maxBits
             )
         }
 
@@ -149,18 +185,25 @@ class AudioDeviceMonitor(private val context: Context) {
                 info.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
         }
         if (wiredDevice != null) {
+            val (rates, maxBits) = extractCapabilities(wiredDevice)
             return OutputDeviceInfo(
                 key = "wired",
                 displayName = "หูฟังแบบมีสาย",
-                kind = OutputDeviceKind.WIRED
+                kind = OutputDeviceKind.WIRED,
+                supportedSampleRates = rates,
+                maxBitDepth = maxBits
             )
         }
 
         // 4. Built-in Phone Speaker
+        val speakerDevice = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        val (rates, maxBits) = speakerDevice?.let { extractCapabilities(it) } ?: (emptyList<Int>() to 0)
         return OutputDeviceInfo(
             key = "speaker",
             displayName = "ลำโพงเครื่อง",
-            kind = OutputDeviceKind.SPEAKER
+            kind = OutputDeviceKind.SPEAKER,
+            supportedSampleRates = rates,
+            maxBitDepth = maxBits
         )
     }
 

@@ -64,6 +64,7 @@ fun HelloMusicApp(
     viewModel: HelloMusicViewModel,
     hasAudioPermission: Boolean,
     onRequestAudioPermission: () -> Unit,
+    onRequestBluetoothPermission: () -> Unit,
     onPickMusicFolder: () -> Unit
 ) {
     val context = LocalContext.current
@@ -81,7 +82,13 @@ fun HelloMusicApp(
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val showAudioQuality by viewModel.showAudioQuality.collectAsStateWithLifecycle()
+    val showOutputMonitor by viewModel.showOutputMonitor.collectAsStateWithLifecycle()
     val equalizerState by viewModel.equalizerState.collectAsStateWithLifecycle()
+    val outputMonitorState by viewModel.outputMonitorState.collectAsStateWithLifecycle()
+
+    val resolvedOutputMonitor = remember(outputMonitorState, playbackState.currentSong) {
+        outputMonitorState.resolveForSong(playbackState.currentSong)
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(snackbarMessage) {
@@ -101,6 +108,10 @@ fun HelloMusicApp(
     var showEqualizerSheet by remember { mutableStateOf(false) }
     var songForPlaylistPicker by remember { mutableStateOf<Song?>(null) }
     var songForTagEditor by remember { mutableStateOf<Song?>(null) }
+
+    LaunchedEffect(showEqualizerSheet) {
+        viewModel.setOutputMonitorSheetVisible(showEqualizerSheet)
+    }
 
     // Keep detail view fresh when songs or playlists change
     val resolvedDetail = remember(activeDetail, allSongs, playlists, favoriteIds) {
@@ -288,6 +299,8 @@ fun HelloMusicApp(
                 dynamicColors = dynamicColors,
                 isFavorite = currentSong != null && currentSong.id in favoriteIds,
                 showAudioQuality = showAudioQuality,
+                showOutputMonitor = showOutputMonitor,
+                outputMonitor = resolvedOutputMonitor,
                 eqEnabled = equalizerState.enabled,
                 onCollapse = { showNowPlaying = false },
                 onTogglePlayPause = viewModel::togglePlayPause,
@@ -298,8 +311,10 @@ fun HelloMusicApp(
                 onCycleRepeat = viewModel::cycleRepeatMode,
                 onToggleFavorite = { viewModel.toggleFavorite(it.id) },
                 onToggleShowAudioQuality = viewModel::toggleShowAudioQuality,
+                onToggleShowOutputMonitor = viewModel::toggleShowOutputMonitor,
                 onOpenEqualizer = {
                     viewModel.refreshAudioDevice()
+                    viewModel.refreshOutputMonitor()
                     showEqualizerSheet = true
                 },
                 onOpenSleepTimer = { showSleepTimer = true },
@@ -370,12 +385,15 @@ fun HelloMusicApp(
         val eqSummary = if (equalizerState.enabled) equalizerState.activePresetLabel else "ปิดอยู่"
         DisplaySettingsSheet(
             showAudioQuality = showAudioQuality,
+            showOutputMonitor = showOutputMonitor,
             currentVersionName = viewModel.currentVersionName,
             connectedDeviceLabel = equalizerState.currentDevice.displayName,
             eqSummaryLabel = eqSummary,
             onToggleAudioQuality = viewModel::setShowAudioQuality,
+            onToggleOutputMonitor = viewModel::setShowOutputMonitor,
             onOpenEqualizer = {
                 viewModel.refreshAudioDevice()
+                viewModel.refreshOutputMonitor()
                 showEqualizerSheet = true
             },
             onOpenGalaxyWearable = viewModel::openGalaxyWearable,
@@ -389,6 +407,9 @@ fun HelloMusicApp(
     if (showEqualizerSheet) {
         EqualizerSheet(
             state = equalizerState,
+            showOutputMonitor = showOutputMonitor,
+            outputMonitor = resolvedOutputMonitor,
+            onRequestBluetoothPermission = onRequestBluetoothPermission,
             onToggleEnabled = viewModel::setEqEnabled,
             onToggleAutoSwitch = viewModel::setEqAutoSwitch,
             onSelectPreset = viewModel::applyEqPreset,

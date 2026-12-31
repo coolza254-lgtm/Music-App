@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.hellomusic.app.audio.EqPresets
 import com.hellomusic.app.audio.EqualizerUiState
 import com.hellomusic.app.audio.OutputDeviceKind
+import com.hellomusic.app.audio.OutputMonitorUiState
 import com.hellomusic.app.ui.theme.EditorialColors
 import kotlin.math.roundToInt
 
@@ -63,6 +64,9 @@ import kotlin.math.roundToInt
 @Composable
 fun EqualizerSheet(
     state: EqualizerUiState,
+    showOutputMonitor: Boolean,
+    outputMonitor: OutputMonitorUiState,
+    onRequestBluetoothPermission: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onToggleAutoSwitch: (Boolean) -> Unit,
     onSelectPreset: (String) -> Unit,
@@ -170,6 +174,62 @@ fun EqualizerSheet(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = EditorialColors.MutedGray
                             )
+                        }
+                    }
+
+                    if (showOutputMonitor) {
+                        HorizontalDivider(
+                            thickness = 0.6.dp,
+                            color = EditorialColors.Hairline.copy(alpha = 0.9f)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            if (outputMonitor.sourceSummary.isNotBlank()) {
+                                SignalPathRow(
+                                    label = "ต้นฉบับ",
+                                    value = outputMonitor.sourceSummary,
+                                    valueColor = EditorialColors.Charcoal
+                                )
+                            }
+                            if (outputMonitor.outputSummary.isNotBlank()) {
+                                SignalPathRow(
+                                    label = "ขาออก",
+                                    value = outputMonitor.outputSummary,
+                                    valueColor = if (outputMonitor.isPlaying || outputMonitor.isDirectLossless) {
+                                        EditorialColors.Terracotta
+                                    } else {
+                                        EditorialColors.Charcoal
+                                    },
+                                    bold = true
+                                )
+                            }
+                            if (outputMonitor.capabilitySummary.isNotBlank()) {
+                                SignalPathRow(
+                                    label = "รองรับ",
+                                    value = outputMonitor.capabilitySummary,
+                                    valueColor = EditorialColors.MutedGray
+                                )
+                            }
+                            if (outputMonitor.statusHint.isNotBlank()) {
+                                Text(
+                                    text = outputMonitor.statusHint,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = EditorialColors.SoftGray,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                            if (outputMonitor.needsBluetoothPermissionPrompt) {
+                                TextButton(
+                                    onClick = onRequestBluetoothPermission,
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(top = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "อนุญาตสิทธิ์ Bluetooth เพื่ออ่าน Codec จริง",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = EditorialColors.Terracotta
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -416,4 +476,35 @@ private fun VerticalEqSlider(
             .width(142.dp)
             .height(36.dp)
     )
+}
+
+@Composable
+private fun SignalPathRow(
+    label: String,
+    value: String,
+    valueColor: Color,
+    bold: Boolean = false
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = EditorialColors.SoftGray,
+            modifier = Modifier.width(46.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal
+            ),
+            color = valueColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
 }
