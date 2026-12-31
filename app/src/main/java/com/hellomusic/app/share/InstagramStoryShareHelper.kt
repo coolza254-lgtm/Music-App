@@ -161,9 +161,9 @@ object InstagramStoryShareHelper {
         canvas.drawRect(0f, 0f, STORY_WIDTH.toFloat(), STORY_HEIGHT.toFloat(), bgPaint)
 
         // 2. Soft radial ambient halo behind album art
-        val artSize = 720f
+        val artSize = 760f
         val artLeft = (STORY_WIDTH - artSize) / 2f
-        val artTop = 440f
+        val artTop = 360f
         val haloCenterX = STORY_WIDTH / 2f
         val haloCenterY = artTop + artSize / 2f
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -182,15 +182,6 @@ object InstagramStoryShareHelper {
         }
         canvas.drawCircle(haloCenterX, haloCenterY, 560f, haloPaint)
 
-        // 3. Top subtle label
-        val topLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = mutedGray
-            textSize = 30f
-            textAlign = Paint.Align.CENTER
-            letterSpacing = 0.22f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        }
-        canvas.drawText("NOW LISTENING", STORY_WIDTH / 2f, 345f, topLabelPaint)
 
         // 4. White-framed album art card with subtle drop shadow
         val framePadding = 16f
@@ -312,7 +303,7 @@ object InstagramStoryShareHelper {
         // 8. Minimal decorative scrubber line
         val lineLeft = 180f
         val lineRight = STORY_WIDTH - 180f
-        val lineY = currentY.coerceAtMost(1560f)
+        val lineY = currentY.coerceAtMost(1600f)
         val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = hairline
             strokeWidth = 6f
@@ -328,23 +319,6 @@ object InstagramStoryShareHelper {
         canvas.drawLine(lineLeft, lineY, thumbX, lineY, activePaint)
         canvas.drawCircle(thumbX, lineY, 13f, activePaint)
 
-        // 9. Bottom Hello Music brand mark
-        val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = charcoalColor
-            textSize = 34f
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-        }
-        canvas.drawText("Hello Music", STORY_WIDTH / 2f, 1740f, brandPaint)
-
-        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = softGray
-            textSize = 22f
-            textAlign = Paint.Align.CENTER
-            letterSpacing = 0.14f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-        canvas.drawText("PERSONAL OFFLINE PLAYER", STORY_WIDTH / 2f, 1784f, footerPaint)
 
         return bitmap
     }

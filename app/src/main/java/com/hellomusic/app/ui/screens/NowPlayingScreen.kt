@@ -47,6 +47,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -573,53 +575,48 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.height(26.dp))
 
-            // Delicate Editorial Bottom Utility Icons (Sleep Timer, Queue, Tag Editor, Favorite)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceAround
+            // Utility dock: rounded pill with labeled actions
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = EditorialColors.Stone,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                IconButton(onClick = onOpenSleepTimer) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bedtime,
-                        contentDescription = "ตั้งเวลาปิดเพลง",
-                        tint = if (playbackState.sleepTimer.isActive) EditorialColors.Terracotta else EditorialColors.Charcoal,
-                        modifier = Modifier.size(27.dp)
-                    )
-                }
-                IconButton(onClick = onOpenEqualizer) {
-                    Icon(
-                        imageVector = Icons.Rounded.GraphicEq,
-                        contentDescription = "Equalizer & หูฟัง",
-                        tint = if (eqEnabled) EditorialColors.Terracotta else EditorialColors.Charcoal,
-                        modifier = Modifier.size(27.dp)
-                    )
-                }
-                IconButton(onClick = onOpenQueue) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = "คิวเพลง",
-                        tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(27.dp)
-                    )
-                }
-                IconButton(onClick = { onOpenTagEditor(song) }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = "แก้ไขแท็ก/ปก",
-                        tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-                IconButton(onClick = { onToggleFavorite(song) }) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = "ถูกใจ",
-                        tint = if (isFavorite) EditorialColors.Terracotta else EditorialColors.Charcoal,
-                        modifier = Modifier.size(27.dp)
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    DockAction(Icons.Rounded.Bedtime, "นอน", playbackState.sleepTimer.isActive, onOpenSleepTimer)
+                    DockAction(Icons.Rounded.GraphicEq, "EQ", eqEnabled, onOpenEqualizer)
+                    DockAction(Icons.AutoMirrored.Rounded.QueueMusic, "คิว", false, onOpenQueue)
+                    DockAction(Icons.Rounded.Edit, "แก้ไข", false) { onOpenTagEditor(song) }
+                    DockAction(
+                        if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        "ถูกใจ", isFavorite
+                    ) { onToggleFavorite(song) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DockAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    val tint = if (active) EditorialColors.Terracotta else EditorialColors.Charcoal
+    androidx.compose.foundation.layout.Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(30.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, color = tint, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
     }
 }
