@@ -224,6 +224,7 @@ fun HelloMusicApp(
                         onToggleFavorite = viewModel::toggleFavorite,
                         onEditTags = { songForTagEditor = it },
                         onDeleteFile = { viewModel.deleteSongFile(it) },
+                        onDeleteFiles = { viewModel.deleteSongFiles(it) },
                         onRemoveFromPlaylist = viewModel::removeSongFromPlaylist
                     )
                 } else {
@@ -253,6 +254,7 @@ fun HelloMusicApp(
                             onToggleFavorite = viewModel::toggleFavorite,
                             onEditTags = { songForTagEditor = it },
                             onDeleteFile = { viewModel.deleteSongFile(it) },
+                            onDeleteFiles = { viewModel.deleteSongFiles(it) },
                             onOpenDetail = { activeDetail = it }
                         )
 

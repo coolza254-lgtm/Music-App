@@ -40,7 +40,7 @@ data class PendingWritePermission(
 
 data class PendingDeletePermission(
     val intentSender: IntentSender,
-    val songId: Long
+    val songIds: List<Long>
 )
 
 class HelloMusicViewModel(
@@ -281,16 +281,25 @@ class HelloMusicViewModel(
     }
 
     fun deleteSongFile(song: Song, onDeleted: () -> Unit = {}) {
+        deleteSongFiles(listOf(song), onDeleted)
+    }
+
+    fun deleteSongFiles(songs: List<Song>, onDeleted: () -> Unit = {}) {
+        if (songs.isEmpty()) return
         viewModelScope.launch {
-            when (val result = repository.deleteSongFile(song)) {
+            when (val result = repository.deleteSongFiles(songs)) {
                 is DeleteFileResult.Deleted -> {
-                    _snackbarMessage.value = "ลบไฟล์ \"${song.title}\" แล้ว"
+                    _snackbarMessage.value = if (songs.size == 1) {
+                        "ลบไฟล์ \"${songs.first().title}\" แล้ว"
+                    } else {
+                        "ลบไฟล์เพลง ${result.count} รายการแล้ว"
+                    }
                     onDeleted()
                 }
                 is DeleteFileResult.RequiresPermission -> {
                     _pendingDeletePermission.value = PendingDeletePermission(
                         intentSender = result.intentSender,
-                        songId = result.songId
+                        songIds = result.songIds
                     )
                 }
                 is DeleteFileResult.Error -> {
@@ -305,8 +314,12 @@ class HelloMusicViewModel(
         _pendingDeletePermission.value = null
         if (granted && pending != null) {
             viewModelScope.launch {
-                repository.onExternalDeleteConfirmed(pending.songId)
-                _snackbarMessage.value = "ลบไฟล์เพลงเรียบร้อยแล้ว"
+                repository.onExternalDeleteConfirmed(pending.songIds)
+                _snackbarMessage.value = if (pending.songIds.size == 1) {
+                    "ลบไฟล์เพลงเรียบร้อยแล้ว"
+                } else {
+                    "ลบไฟล์เพลง ${pending.songIds.size} รายการเรียบร้อยแล้ว"
+                }
             }
         }
     }

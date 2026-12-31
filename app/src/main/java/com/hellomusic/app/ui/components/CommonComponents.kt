@@ -1,8 +1,10 @@
 package com.hellomusic.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
@@ -27,6 +30,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -173,12 +177,16 @@ fun HiResBadge(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SongListItem(
     song: Song,
     isCurrent: Boolean,
     isFavorite: Boolean,
     showAudioQuality: Boolean = true,
+    isSelectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
@@ -195,14 +203,31 @@ fun SongListItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .background(
+                if (isSelected) EditorialColors.TerracottaSoft.copy(alpha = 0.55f)
+                else Color.Transparent
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 8.dp, top = 11.dp, bottom = 11.dp),
+                .padding(start = 20.dp, end = if (isSelectionMode) 16.dp else 8.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (isSelectionMode) {
+                Icon(
+                    imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    contentDescription = if (isSelected) "เลือกอยู่" else "ไม่ได้เลือก",
+                    tint = if (isSelected) EditorialColors.Terracotta else EditorialColors.SoftGray,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+            }
+
             Box {
                 AlbumArtwork(
                     model = song.effectiveArtModel,
@@ -211,7 +236,7 @@ fun SongListItem(
                     modifier = Modifier.size(50.dp),
                     cornerRadius = 10.dp
                 )
-                if (isCurrent) {
+                if (isCurrent && !isSelectionMode) {
                     Box(
                         modifier = Modifier
                             .size(50.dp)
@@ -281,15 +306,16 @@ fun SongListItem(
                 color = EditorialColors.SoftGray
             )
 
-            Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "ตัวเลือกเพิ่มเติม",
-                        tint = EditorialColors.SoftGray,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+            if (!isSelectionMode) {
+                Box {
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = "ตัวเลือกเพิ่มเติม",
+                            tint = EditorialColors.SoftGray,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
                 DropdownMenu(
                     expanded = menuExpanded,
@@ -366,6 +392,7 @@ fun SongListItem(
                             onDeleteFile()
                         }
                     )
+                }
                 }
             }
         }

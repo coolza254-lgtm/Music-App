@@ -280,20 +280,26 @@ class MusicRepository(
         return result
     }
 
-    suspend fun deleteSongFile(song: Song): DeleteFileResult {
-        val result = tagEditor.deleteSongFile(song)
+    suspend fun deleteSongFile(song: Song): DeleteFileResult = deleteSongFiles(listOf(song))
+
+    suspend fun deleteSongFiles(songs: List<Song>): DeleteFileResult {
+        val result = tagEditor.deleteSongFiles(songs)
         if (result is DeleteFileResult.Deleted) {
-            favoriteDao.removeFavorite(song.id)
-            playlistDao.removeSongEverywhere(song.id)
+            for (song in songs) {
+                favoriteDao.removeFavorite(song.id)
+                playlistDao.removeSongEverywhere(song.id)
+            }
             refreshLibrary()
         }
         return result
     }
 
-    suspend fun onExternalDeleteConfirmed(songId: Long) {
-        tagEditor.cleanupAfterExternalDelete(songId)
-        favoriteDao.removeFavorite(songId)
-        playlistDao.removeSongEverywhere(songId)
+    suspend fun onExternalDeleteConfirmed(songIds: List<Long>) {
+        tagEditor.cleanupAfterExternalDelete(songIds)
+        for (songId in songIds) {
+            favoriteDao.removeFavorite(songId)
+            playlistDao.removeSongEverywhere(songId)
+        }
         refreshLibrary()
     }
 }

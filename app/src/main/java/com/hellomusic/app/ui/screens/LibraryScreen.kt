@@ -1,5 +1,6 @@
 package com.hellomusic.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,14 +29,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +52,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -112,16 +117,44 @@ fun LibraryScreen(
     onToggleFavorite: (Long) -> Unit,
     onEditTags: (Song) -> Unit,
     onDeleteFile: (Song) -> Unit,
+    onDeleteFiles: (List<Song>) -> Unit,
     onOpenDetail: (SongCollectionDetail) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(LibraryTab.SONGS) }
     var searchExpanded by remember { mutableStateOf(searchQuery.isNotBlank()) }
+    var selectedSongIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var showBatchDeleteConfirm by remember { mutableStateOf(false) }
+
+    val isSelectionMode = selectedSongIds.isNotEmpty()
+    val validSelectedIds = remember(selectedSongIds, songs) {
+        val visibleIds = songs.map { it.id }.toSet()
+        selectedSongIds.intersect(visibleIds)
+    }
+
+    BackHandler(enabled = isSelectionMode) {
+        selectedSongIds = emptySet()
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(EditorialColors.Paper)
     ) {
+        if (isSelectionMode && selectedTab == LibraryTab.SONGS) {
+            SelectionActionBar(
+                selectedCount = validSelectedIds.size,
+                allSelected = songs.isNotEmpty() && validSelectedIds.size == songs.size,
+                onCancel = { selectedSongIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedSongIds = if (validSelectedIds.size == songs.size) {
+                        emptySet()
+                    } else {
+                        songs.map { it.id }.toSet()
+                    }
+                },
+                onDeleteSelected = { showBatchDeleteConfirm = true }
+            )
+        } else {
         // Editorial Masthead Header
         Row(
             modifier = Modifier
@@ -186,6 +219,7 @@ fun LibraryScreen(
                     )
                 }
             }
+        }
         }
 
         if (!hasPermission) {
@@ -321,13 +355,33 @@ fun LibraryScreen(
                         }
 
                         itemsIndexed(songs, key = { _, s -> s.id }) { idx, song ->
+                            val isSelected = song.id in selectedSongIds
                             SongListItem(
                                 song = song,
                                 isCurrent = song.id == currentSongId,
                                 isFavorite = song.id in favoriteIds,
                                 showAudioQuality = showAudioQuality,
+                                isSelectionMode = isSelectionMode,
+                                isSelected = isSelected,
                                 showDivider = idx < songs.lastIndex,
-                                onClick = { onPlayQueue(songs, idx) },
+                                onLongClick = {
+                                    selectedSongIds = if (isSelected) {
+                                        selectedSongIds - song.id
+                                    } else {
+                                        selectedSongIds + song.id
+                                    }
+                                },
+                                onClick = {
+                                    if (isSelectionMode) {
+                                        selectedSongIds = if (isSelected) {
+                                            selectedSongIds - song.id
+                                        } else {
+                                            selectedSongIds + song.id
+                                        }
+                                    } else {
+                                        onPlayQueue(songs, idx)
+                                    }
+                                },
                                 onPlayNext = { onPlayNext(song) },
                                 onAddToQueue = { onAddToQueue(song) },
                                 onAddToPlaylist = { onAddToPlaylist(song) },
@@ -590,6 +644,19 @@ fun LibraryScreen(
             }
         }
     }
+
+    if (showBatchDeleteConfirm && validSelectedIds.isNotEmpty()) {
+        val targets = songs.filter { it.id in validSelectedIds }
+        BatchDeleteConfirmDialog(
+            count = targets.size,
+            onConfirm = {
+                showBatchDeleteConfirm = false
+                selectedSongIds = emptySet()
+                onDeleteFiles(targets)
+            },
+            onDismiss = { showBatchDeleteConfirm = false }
+        )
+    }
 }
 
 @Composable
@@ -607,42 +674,72 @@ fun CollectionDetailScreen(
     onToggleFavorite: (Long) -> Unit,
     onEditTags: (Song) -> Unit,
     onDeleteFile: (Song) -> Unit,
+    onDeleteFiles: (List<Song>) -> Unit,
     onRemoveFromPlaylist: ((Long, Long) -> Unit)? = null
 ) {
+    var selectedSongIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var showBatchDeleteConfirm by remember { mutableStateOf(false) }
+
+    val isSelectionMode = selectedSongIds.isNotEmpty()
+    val validSelectedIds = remember(selectedSongIds, detail.songs) {
+        val visibleIds = detail.songs.map { it.id }.toSet()
+        selectedSongIds.intersect(visibleIds)
+    }
+
+    BackHandler(enabled = isSelectionMode) {
+        selectedSongIds = emptySet()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(EditorialColors.Paper)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "กลับ",
-                    tint = EditorialColors.Charcoal
-                )
-            }
-            Spacer(Modifier.width(4.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = detail.title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
-                    color = EditorialColors.Charcoal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = detail.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EditorialColors.MutedGray,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        if (isSelectionMode) {
+            SelectionActionBar(
+                selectedCount = validSelectedIds.size,
+                allSelected = detail.songs.isNotEmpty() && validSelectedIds.size == detail.songs.size,
+                onCancel = { selectedSongIds = emptySet() },
+                onToggleSelectAll = {
+                    selectedSongIds = if (validSelectedIds.size == detail.songs.size) {
+                        emptySet()
+                    } else {
+                        detail.songs.map { it.id }.toSet()
+                    }
+                },
+                onDeleteSelected = { showBatchDeleteConfirm = true }
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "กลับ",
+                        tint = EditorialColors.Charcoal
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = detail.title,
+                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                        color = EditorialColors.Charcoal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = detail.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EditorialColors.MutedGray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -654,7 +751,7 @@ fun CollectionDetailScreen(
         ) {
             Button(
                 onClick = { onPlayQueue(detail.songs, 0) },
-                enabled = detail.songs.isNotEmpty(),
+                enabled = detail.songs.isNotEmpty() && !isSelectionMode,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = EditorialColors.Charcoal,
                     contentColor = Color.White
@@ -668,7 +765,7 @@ fun CollectionDetailScreen(
             }
             OutlinedButton(
                 onClick = { onPlayShuffled(detail.songs) },
-                enabled = detail.songs.isNotEmpty(),
+                enabled = detail.songs.isNotEmpty() && !isSelectionMode,
                 border = BorderStroke(1.dp, EditorialColors.Hairline),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = EditorialColors.CardWhite,
@@ -690,6 +787,7 @@ fun CollectionDetailScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             itemsIndexed(detail.songs, key = { _, s -> s.id }) { idx, song ->
+                val isSelected = song.id in selectedSongIds
                 val removeAction = if (detail.playlistId != null && onRemoveFromPlaylist != null) {
                     "ลบออกจากเพลย์ลิสต์นี้" to { onRemoveFromPlaylist(detail.playlistId, song.id) }
                 } else null
@@ -699,8 +797,27 @@ fun CollectionDetailScreen(
                     isCurrent = song.id == currentSongId,
                     isFavorite = song.id in favoriteIds,
                     showAudioQuality = showAudioQuality,
+                    isSelectionMode = isSelectionMode,
+                    isSelected = isSelected,
                     showDivider = idx < detail.songs.lastIndex,
-                    onClick = { onPlayQueue(detail.songs, idx) },
+                    onLongClick = {
+                        selectedSongIds = if (isSelected) {
+                            selectedSongIds - song.id
+                        } else {
+                            selectedSongIds + song.id
+                        }
+                    },
+                    onClick = {
+                        if (isSelectionMode) {
+                            selectedSongIds = if (isSelected) {
+                                selectedSongIds - song.id
+                            } else {
+                                selectedSongIds + song.id
+                            }
+                        } else {
+                            onPlayQueue(detail.songs, idx)
+                        }
+                    },
                     onPlayNext = { onPlayNext(song) },
                     onAddToQueue = { onAddToQueue(song) },
                     onAddToPlaylist = { onAddToPlaylist(song) },
@@ -712,6 +829,91 @@ fun CollectionDetailScreen(
             }
         }
     }
+
+    if (showBatchDeleteConfirm && validSelectedIds.isNotEmpty()) {
+        val targets = detail.songs.filter { it.id in validSelectedIds }
+        BatchDeleteConfirmDialog(
+            count = targets.size,
+            onConfirm = {
+                showBatchDeleteConfirm = false
+                selectedSongIds = emptySet()
+                onDeleteFiles(targets)
+            },
+            onDismiss = { showBatchDeleteConfirm = false }
+        )
+    }
+}
+
+@Composable
+private fun SelectionActionBar(
+    selectedCount: Int,
+    allSelected: Boolean,
+    onCancel: () -> Unit,
+    onToggleSelectAll: () -> Unit,
+    onDeleteSelected: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(EditorialColors.TerracottaSoft)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onCancel) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "ยกเลิกการเลือก",
+                tint = EditorialColors.Charcoal
+            )
+        }
+        Text(
+            text = "เลือกแล้ว $selectedCount เพลง",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = EditorialColors.Charcoal,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onToggleSelectAll) {
+            Icon(
+                imageVector = Icons.Rounded.SelectAll,
+                contentDescription = if (allSelected) "ยกเลิกเลือกทั้งหมด" else "เลือกทั้งหมด",
+                tint = if (allSelected) EditorialColors.Terracotta else EditorialColors.Charcoal
+            )
+        }
+        IconButton(
+            onClick = onDeleteSelected,
+            enabled = selectedCount > 0
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.DeleteOutline,
+                contentDescription = "ลบไฟล์ที่เลือก",
+                tint = EditorialColors.ErrorRed
+            )
+        }
+    }
+}
+
+@Composable
+private fun BatchDeleteConfirmDialog(
+    count: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = EditorialColors.CardWhite,
+        title = { Text("ลบไฟล์เพลง $count รายการ?") },
+        text = { Text("ไฟล์ที่เลือกจะถูกลบออกจากเครื่องถาวร ไม่สามารถกู้คืนได้") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("ลบ $count ไฟล์", color = EditorialColors.ErrorRed)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("ยกเลิก", color = EditorialColors.Charcoal)
+            }
+        }
+    )
 }
 
 @Composable

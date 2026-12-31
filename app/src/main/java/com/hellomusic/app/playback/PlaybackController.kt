@@ -268,14 +268,23 @@ class PlaybackController(
     fun refreshSongsMetadata(allSongs: List<Song>) {
         if (currentQueue.isEmpty()) return
         val map = allSongs.associateBy { it.id }
-        currentQueue = currentQueue.mapNotNull { old -> map[old.id] }
+        // Keep queue length/order aligned with ExoPlayer's MediaItems so indices never shift.
+        currentQueue = currentQueue.map { old -> map[old.id] ?: old }
         val mc = controller ?: return
         syncStateFromPlayer(mc)
     }
 
     private fun syncStateFromPlayer(mc: MediaController) {
-        val idx = mc.currentMediaItemIndex
-        val currentSong = currentQueue.getOrNull(idx)
+        val rawIdx = mc.currentMediaItemIndex
+        val playingMediaId = mc.currentMediaItem?.mediaId?.toLongOrNull()
+        val matchedById = if (playingMediaId != null) {
+            currentQueue.firstOrNull { it.id == playingMediaId }
+        } else null
+        val currentSong = matchedById ?: currentQueue.getOrNull(rawIdx)
+        val resolvedIndex = if (currentSong != null) {
+            val found = currentQueue.indexOfFirst { it.id == currentSong.id }
+            if (found >= 0) found else rawIdx
+        } else -1
         val repeatUi = when (mc.repeatMode) {
             Player.REPEAT_MODE_ALL -> RepeatModeUi.ALL
             Player.REPEAT_MODE_ONE -> RepeatModeUi.ONE
@@ -285,7 +294,7 @@ class PlaybackController(
             it.copy(
                 currentSong = currentSong,
                 queue = currentQueue,
-                currentIndex = if (currentSong != null) idx else -1,
+                currentIndex = resolvedIndex,
                 isPlaying = mc.isPlaying,
                 positionMs = mc.currentPosition.coerceAtLeast(0L),
                 durationMs = mc.duration.takeIf { d -> d > 0L } ?: currentSong?.durationMs ?: 0L,

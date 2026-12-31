@@ -200,7 +200,10 @@ sealed class TagEditResult {
 }
 
 sealed class DeleteFileResult {
-    data object Deleted : DeleteFileResult()
-    data class RequiresPermission(val intentSender: IntentSender, val songId: Long) : DeleteFileResult()
+    data class Deleted(val count: Int = 1) : DeleteFileResult()
+    data class RequiresPermission(
+        val intentSender: IntentSender,
+        val songIds: List<Long>
+    ) : DeleteFileResult()
     data class Error(val message: String) : DeleteFileResult()
 }

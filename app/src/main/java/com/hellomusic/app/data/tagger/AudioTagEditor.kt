@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.hellomusic.app.data.local.TrackOverrideDao
 import com.hellomusic.app.data.local.TrackOverrideEntity
@@ -222,24 +223,56 @@ class AudioTagEditor(
         }
     }
 
-    suspend fun deleteSongFile(song: Song): DeleteFileResult = withContext(Dispatchers.IO) {
+    suspend fun deleteSongFile(song: Song): DeleteFileResult = deleteSongFiles(listOf(song))
+
+    suspend fun deleteSongFiles(songs: List<Song>): DeleteFileResult = withContext(Dispatchers.IO) {
+        if (songs.isEmpty()) return@withContext DeleteFileResult.Deleted(0)
+
+        val safSongs = songs.filter { DocumentsContract.isDocumentUri(context, it.contentUri) }
+        val mediaStoreSongs = songs.filterNot { DocumentsContract.isDocumentUri(context, it.contentUri) }
+
+        var deletedSafCount = 0
+        for (song in safSongs) {
+            val ok = runCatching {
+                DocumentsContract.deleteDocument(context.contentResolver, song.contentUri)
+            }.getOrDefault(false)
+            if (ok) {
+                cleanupAfterExternalDelete(song.id)
+                deletedSafCount++
+            }
+        }
+
+        if (mediaStoreSongs.isEmpty()) {
+            return@withContext if (deletedSafCount > 0) {
+                DeleteFileResult.Deleted(deletedSafCount)
+            } else {
+                DeleteFileResult.Error("ไม่สามารถลบไฟล์เพลงที่เลือกได้")
+            }
+        }
+
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val pendingIntent = MediaStore.createDeleteRequest(
                     context.contentResolver,
-                    listOf(song.contentUri)
+                    mediaStoreSongs.map { it.contentUri }
                 )
                 return@withContext DeleteFileResult.RequiresPermission(
                     intentSender = pendingIntent.intentSender,
-                    songId = song.id
+                    songIds = mediaStoreSongs.map { it.id }
                 )
             }
 
-            val deleted = context.contentResolver.delete(song.contentUri, null, null)
-            if (deleted > 0) {
-                trackOverrideDao.deleteOverride(song.id)
-                File(coversDir, "song_${song.id}.jpg").delete()
-                DeleteFileResult.Deleted
+            var deletedMediaCount = 0
+            for (song in mediaStoreSongs) {
+                val deleted = context.contentResolver.delete(song.contentUri, null, null)
+                if (deleted > 0) {
+                    cleanupAfterExternalDelete(song.id)
+                    deletedMediaCount++
+                }
+            }
+            val totalDeleted = deletedSafCount + deletedMediaCount
+            if (totalDeleted > 0) {
+                DeleteFileResult.Deleted(totalDeleted)
             } else {
                 DeleteFileResult.Error("ไม่สามารถลบไฟล์เพลงได้")
             }
@@ -247,10 +280,10 @@ class AudioTagEditor(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && sec is RecoverableSecurityException) {
                 DeleteFileResult.RequiresPermission(
                     intentSender = sec.userAction.actionIntent.intentSender,
-                    songId = song.id
+                    songIds = mediaStoreSongs.map { it.id }
                 )
             } else {
-                DeleteFileResult.Error("ไม่มีสิทธิ์ลบไฟล์นี้")
+                DeleteFileResult.Error("ไม่มีสิทธิ์ลบไฟล์ที่เลือก")
             }
         } catch (e: Exception) {
             DeleteFileResult.Error("เกิดข้อผิดพลาดในการลบไฟล์: ${e.localizedMessage}")
@@ -260,6 +293,13 @@ class AudioTagEditor(
     suspend fun cleanupAfterExternalDelete(songId: Long) = withContext(Dispatchers.IO) {
         trackOverrideDao.deleteOverride(songId)
         File(coversDir, "song_$songId.jpg").delete()
+    }
+
+    suspend fun cleanupAfterExternalDelete(songIds: List<Long>) = withContext(Dispatchers.IO) {
+        for (id in songIds) {
+            trackOverrideDao.deleteOverride(id)
+            File(coversDir, "song_$id.jpg").delete()
+        }
     }
 
     private fun handleSecurityException(
