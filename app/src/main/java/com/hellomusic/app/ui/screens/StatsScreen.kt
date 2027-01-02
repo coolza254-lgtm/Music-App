@@ -70,8 +70,7 @@ fun StatsScreen(
                 Text(
                     text = "สถิติการฟัง",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = FontFamily.Serif,
-                        fontSize = 28.sp
+                        fontSize = 30.sp
                     ),
                     color = EditorialColors.Charcoal
                 )
@@ -86,7 +85,7 @@ fun StatsScreen(
                     Icon(
                         imageVector = Icons.Rounded.DeleteSweep,
                         contentDescription = "ล้างสถิติ",
-                        tint = EditorialColors.Charcoal
+                        tint = EditorialColors.Terracotta
                     )
                 }
             }
@@ -109,7 +108,7 @@ fun StatsScreen(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = "ยังไม่มีสถิติการฟัง",
-                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                    style = MaterialTheme.typography.titleLarge,
                     color = EditorialColors.Charcoal
                 )
                 Spacer(Modifier.height(6.dp))
@@ -152,7 +151,7 @@ fun StatsScreen(
                     item {
                         Text(
                             text = "เพลงที่ฟังบ่อยที่สุด",
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                            style = MaterialTheme.typography.titleLarge,
                             color = EditorialColors.Charcoal,
                             modifier = Modifier.padding(top = 8.dp)
                         )
@@ -171,7 +170,6 @@ fun StatsScreen(
                                 Text(
                                     text = "${index + 1}",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = FontFamily.Serif,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = EditorialColors.Terracotta,
@@ -207,7 +205,7 @@ fun StatsScreen(
                                 )
                             }
                             if (index < stats.topSongs.lastIndex) {
-                                HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
+                                HorizontalDivider(thickness = 0.5.dp, color = EditorialColors.Hairline)
                             }
                         }
                     }
@@ -217,7 +215,7 @@ fun StatsScreen(
                     item {
                         Text(
                             text = "ศิลปินยอดนิยม",
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                            style = MaterialTheme.typography.titleLarge,
                             color = EditorialColors.Charcoal,
                             modifier = Modifier.padding(top = 10.dp)
                         )
@@ -226,7 +224,7 @@ fun StatsScreen(
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = EditorialColors.CardWhite,
-                            border = BorderStroke(0.8.dp, EditorialColors.Hairline),
+                            border = BorderStroke(0.6.dp, EditorialColors.Hairline),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -235,7 +233,7 @@ fun StatsScreen(
                             ) {
                                 Text(
                                     text = "#${index + 1}",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = EditorialColors.Terracotta,
                                     modifier = Modifier.width(34.dp)
                                 )
@@ -303,8 +301,7 @@ private fun StatSummaryCard(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = EditorialColors.CardWhite,
-        border = BorderStroke(0.8.dp, EditorialColors.Hairline),
+        color = EditorialColors.Stone,
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -316,7 +313,7 @@ private fun StatSummaryCard(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = EditorialColors.Terracotta,
                 maxLines = 1,

@@ -1,5 +1,6 @@
 package com.hellomusic.app.ui.screens
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.MarqueeSpacing
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +31,8 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -40,15 +44,13 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +72,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -78,17 +81,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import com.hellomusic.app.audio.OutputMonitorUiState
 import com.hellomusic.app.data.model.Song
 import com.hellomusic.app.playback.PlaybackUiState
 import com.hellomusic.app.playback.RepeatModeUi
 import com.hellomusic.app.ui.components.AlbumArtwork
-import com.hellomusic.app.ui.components.HiResBadge
 import com.hellomusic.app.ui.components.formatDuration
 import com.hellomusic.app.ui.theme.DynamicArtworkColors
 import com.hellomusic.app.ui.theme.EditorialColors
+import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingScreen(
     playbackState: PlaybackUiState,
@@ -128,11 +131,23 @@ fun NowPlayingScreen(
         (playbackState.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     }
 
+    val thumbSize by animateDpAsState(
+        targetValue = if (isScrubbing) 16.dp else 12.dp,
+        label = "scrubberThumbSize"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .offset { IntOffset(0, dragOffsetY.roundToInt().coerceAtLeast(0)) }
-            .background(EditorialColors.Paper)
+            .offset { IntOffset(0, dragOffsetY.roundToInt()) }
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFFAFAFC),
+                        EditorialColors.Paper
+                    )
+                )
+            )
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragEnd = {
@@ -156,43 +171,141 @@ fun NowPlayingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 22.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Subtle pull-down indicator pill
+            // Subtle iOS-style swipe-down grabber handle (no top-left close button)
             Box(
                 modifier = Modifier
-                    .padding(bottom = 8.dp)
+                    .padding(top = 4.dp, bottom = 8.dp)
                     .width(40.dp)
-                    .height(4.dp)
-                    .background(EditorialColors.Hairline, RoundedCornerShape(2.dp))
+                    .height(4.5.dp)
+                    .background(Color(0xFFD1D1D6), RoundedCornerShape(3.dp))
             )
 
-            // Minimal Editorial Top Bar (no left collapse button — swipe down to return)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            // Huge crisp square album artwork with delicate ambient light halo
+            BoxWithConstraints(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
-                Spacer(modifier = Modifier.size(48.dp))
+                val artBoxSize = minOf(maxWidth, maxHeight).coerceAtLeast(190.dp)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(artBoxSize)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        dynamicColors.haloColor.copy(alpha = 0.65f),
+                                        dynamicColors.haloColor.copy(alpha = 0.18f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
 
-                Text(
-                    text = "NOW PLAYING",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        letterSpacing = 2.sp,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = EditorialColors.Charcoal
-                )
-
-                Box {
-                    IconButton(onClick = { overflowExpanded = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreHoriz,
-                            contentDescription = "ตัวเลือก",
-                            tint = EditorialColors.Charcoal
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        modifier = Modifier
+                            .size(artBoxSize * 0.96f)
+                            .shadow(
+                                elevation = 22.dp,
+                                shape = RoundedCornerShape(16.dp),
+                                ambientColor = dynamicColors.haloColor,
+                                spotColor = Color.Black.copy(alpha = 0.18f)
+                            )
+                    ) {
+                        AlbumArtwork(
+                            model = song.effectiveArtModel,
+                            contentDescription = song.title,
+                            refreshKey = song.customArtUpdatedAt,
+                            modifier = Modifier.fillMaxSize(),
+                            cornerRadius = 16.dp,
+                            iconSize = 68.dp
                         )
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Apple Music signature left-aligned Title & Red Artist + inline Heart & More buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    MarqueeStartText(
+                        text = song.title,
+                        resetKey = song.id,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            lineHeight = 28.sp,
+                            letterSpacing = (-0.4).sp
+                        ),
+                        color = EditorialColors.Charcoal
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    MarqueeStartText(
+                        text = song.artist,
+                        resetKey = song.id,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp
+                        ),
+                        color = EditorialColors.Terracotta
+                    )
+                }
+
+                Spacer(Modifier.width(10.dp))
+
+                // Circular Favorite button
+                Surface(
+                    onClick = { onToggleFavorite(song) },
+                    shape = CircleShape,
+                    color = EditorialColors.Stone,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = "ถูกใจ",
+                            tint = if (isFavorite) EditorialColors.Terracotta else EditorialColors.Charcoal,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                // Circular More (...) button
+                Box {
+                    Surface(
+                        onClick = { overflowExpanded = true },
+                        shape = CircleShape,
+                        color = EditorialColors.Stone,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreHoriz,
+                                contentDescription = "ตัวเลือก",
+                                tint = EditorialColors.Charcoal,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
                     DropdownMenu(
                         expanded = overflowExpanded,
                         onDismissRequest = { overflowExpanded = false },
@@ -308,171 +421,109 @@ fun NowPlayingScreen(
                 }
             }
 
-            // Ambient soft halo + white-framed square album artwork (scales gracefully so dock always fits)
-            BoxWithConstraints(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                val artBoxSize = minOf(maxWidth, maxHeight).coerceAtLeast(180.dp)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(artBoxSize)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.radialGradient(
-                                    colors = listOf(
-                                        dynamicColors.haloColor.copy(alpha = 0.85f),
-                                        dynamicColors.haloColor.copy(alpha = 0.25f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
-                    )
-
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = Color.White,
-                        border = BorderStroke(3.dp, Color.White),
-                        modifier = Modifier
-                            .size(artBoxSize * 0.96f)
-                            .shadow(
-                                elevation = 20.dp,
-                                shape = RoundedCornerShape(22.dp),
-                                ambientColor = dynamicColors.haloColor,
-                                spotColor = EditorialColors.Charcoal.copy(alpha = 0.16f)
-                            )
-                    ) {
-                        AlbumArtwork(
-                            model = song.effectiveArtModel,
-                            contentDescription = song.title,
-                            refreshKey = song.customArtUpdatedAt,
-                            modifier = Modifier.fillMaxSize(),
-                            cornerRadius = 19.dp,
-                            iconSize = 68.dp
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Centered Editorial Serif Title & Artist (consistent size, YouTube Music-style marquee if long)
-            MarqueeCenteredText(
-                text = song.title,
-                resetKey = song.id,
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    lineHeight = 31.sp,
-                    letterSpacing = (-0.25).sp
-                ),
-                color = EditorialColors.Charcoal
-            )
-            Spacer(Modifier.height(4.dp))
-            MarqueeCenteredText(
-                text = song.artist,
-                resetKey = song.id,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp
-                ),
-                color = EditorialColors.MutedGray
-            )
-
-            if (showAudioQuality) {
+            // Left-aligned Lossless quality & real-time output badges (uncluttered Apple Music pills)
+            if (showAudioQuality || (showOutputMonitor && outputMonitor.compactOutputLabel.isNotBlank())) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.Start
                 ) {
-                    if (song.isHiRes) {
-                        HiResBadge()
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = EditorialColors.Stone
-                    ) {
-                        Text(
-                            text = song.detailedQualityLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = EditorialColors.MutedGray,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            if (showOutputMonitor && outputMonitor.compactOutputLabel.isNotBlank()) {
-                Spacer(modifier = Modifier.height(if (showAudioQuality) 6.dp else 10.dp))
-                Surface(
-                    onClick = onOpenAudioOutput,
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (outputMonitor.isDirectLossless || playbackState.isPlaying) {
-                        EditorialColors.TerracottaSoft.copy(alpha = 0.72f)
-                    } else {
-                        EditorialColors.Stone
-                    },
-                    border = BorderStroke(
-                        0.6.dp,
-                        if (outputMonitor.isDirectLossless) {
-                            EditorialColors.Terracotta.copy(alpha = 0.45f)
-                        } else {
-                            EditorialColors.Hairline
+                    if (showAudioQuality) {
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = EditorialColors.Stone
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.GraphicEq,
+                                    contentDescription = null,
+                                    tint = if (song.isHiRes) EditorialColors.Terracotta else EditorialColors.MutedGray,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = buildString {
+                                        if (song.isHiRes) append("Hi-Res · ")
+                                        append(song.detailedQualityLabel)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = if (song.isHiRes) EditorialColors.Terracotta else EditorialColors.MutedGray,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                    )
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.5.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .background(
-                                    color = if (playbackState.isPlaying) {
+                    }
+
+                    if (showOutputMonitor && outputMonitor.compactOutputLabel.isNotBlank()) {
+                        Surface(
+                            onClick = onOpenAudioOutput,
+                            shape = RoundedCornerShape(7.dp),
+                            color = if (outputMonitor.isDirectLossless || playbackState.isPlaying) {
+                                EditorialColors.TerracottaSoft.copy(alpha = 0.85f)
+                            } else {
+                                EditorialColors.Stone
+                            },
+                            border = BorderStroke(
+                                0.5.dp,
+                                if (outputMonitor.isDirectLossless) {
+                                    EditorialColors.Terracotta.copy(alpha = 0.35f)
+                                } else {
+                                    EditorialColors.Hairline
+                                }
+                            )
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(5.5.dp)
+                                        .background(
+                                            color = if (playbackState.isPlaying) {
+                                                EditorialColors.Terracotta
+                                            } else {
+                                                EditorialColors.SoftGray
+                                            },
+                                            shape = CircleShape
+                                        )
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.Headphones,
+                                    contentDescription = null,
+                                    tint = if (playbackState.isPlaying) {
                                         EditorialColors.Terracotta
                                     } else {
-                                        EditorialColors.SoftGray
+                                        EditorialColors.MutedGray
                                     },
-                                    shape = CircleShape
+                                    modifier = Modifier.size(13.dp)
                                 )
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.Headphones,
-                            contentDescription = null,
-                            tint = if (playbackState.isPlaying) {
-                                EditorialColors.Terracotta
-                            } else {
-                                EditorialColors.MutedGray
-                            },
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = outputMonitor.compactOutputLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = EditorialColors.Charcoal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                                Text(
+                                    text = outputMonitor.compactOutputLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = EditorialColors.Charcoal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Delicate Thin Terracotta Scrubber
+            // Sleek Apple Music Scrubber (thin horizontal bar + crisp dot thumb)
             Slider(
                 value = sliderValue,
                 onValueChange = { value ->
@@ -483,12 +534,36 @@ fun NowPlayingScreen(
                     onSeekTo((scrubPosition * duration).toLong())
                     isScrubbing = false
                 },
-                colors = SliderDefaults.colors(
-                    thumbColor = EditorialColors.Terracotta,
-                    activeTrackColor = EditorialColors.Terracotta,
-                    inactiveTrackColor = EditorialColors.Hairline
-                ),
-                modifier = Modifier.fillMaxWidth()
+                thumb = {
+                    Box(
+                        modifier = Modifier
+                            .size(thumbSize)
+                            .shadow(2.dp, CircleShape)
+                            .background(EditorialColors.Charcoal, CircleShape)
+                    )
+                },
+                track = { sliderState ->
+                    val fraction = ((sliderState.value - sliderState.valueRange.start) /
+                        (sliderState.valueRange.endInclusive - sliderState.valueRange.start))
+                        .coerceIn(0f, 1f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.5.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(EditorialColors.Hairline)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction)
+                                .fillMaxHeight()
+                                .background(EditorialColors.Charcoal, RoundedCornerShape(3.dp))
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
             )
 
             Row(
@@ -496,76 +571,107 @@ fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 val shownPos = if (isScrubbing) (scrubPosition * duration).toLong() else playbackState.positionMs
+                val remaining = (playbackState.durationMs - shownPos).coerceAtLeast(0L)
                 Text(
                     text = formatDuration(shownPos),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.5.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
                     color = EditorialColors.SoftGray
                 )
                 Text(
-                    text = formatDuration(playbackState.durationMs),
-                    style = MaterialTheme.typography.labelMedium,
+                    text = "-${formatDuration(remaining)}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.5.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
                     color = EditorialColors.SoftGray
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Crisp Charcoal Transport Controls
+            // Apple Music Transport Controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                IconButton(onClick = onToggleShuffle) {
+                // Shuffle with Apple Red active indicator dot
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onToggleShuffle)
+                        .padding(10.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Shuffle,
                         contentDescription = "สุ่มเพลง",
                         tint = if (playbackState.shuffleEnabled) EditorialColors.Terracotta else EditorialColors.SoftGray,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .background(
+                                if (playbackState.shuffleEnabled) EditorialColors.Terracotta else Color.Transparent,
+                                CircleShape
+                            )
                     )
                 }
 
                 IconButton(
                     onClick = onSkipPrevious,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(52.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.SkipPrevious,
+                        imageVector = Icons.Rounded.FastRewind,
                         contentDescription = "ก่อนหน้า",
                         tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(40.dp)
                     )
                 }
 
+                // Concept B signature soft light-gray circular Play/Pause button
                 Surface(
                     onClick = onTogglePlayPause,
                     shape = CircleShape,
-                    color = EditorialColors.Charcoal,
-                    modifier = Modifier.size(76.dp)
+                    color = EditorialColors.Stone,
+                    modifier = Modifier.size(74.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (playbackState.isPlaying) "หยุดชั่วคราว" else "เล่น",
-                            tint = Color.White,
-                            modifier = Modifier.size(42.dp)
+                            tint = EditorialColors.Charcoal,
+                            modifier = Modifier.size(40.dp)
                         )
                     }
                 }
 
                 IconButton(
                     onClick = onSkipNext,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(52.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.SkipNext,
+                        imageVector = Icons.Rounded.FastForward,
                         contentDescription = "ถัดไป",
                         tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(40.dp)
                     )
                 }
 
-                IconButton(onClick = onCycleRepeat) {
+                // Repeat with Apple Red active indicator dot
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onCycleRepeat)
+                        .padding(10.dp)
+                ) {
                     Icon(
                         imageVector = if (playbackState.repeatMode == RepeatModeUi.ONE) {
                             Icons.Rounded.RepeatOne
@@ -578,40 +684,61 @@ fun NowPlayingScreen(
                         } else {
                             EditorialColors.SoftGray
                         },
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .background(
+                                if (playbackState.repeatMode != RepeatModeUi.OFF) EditorialColors.Terracotta else Color.Transparent,
+                                CircleShape
+                            )
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Utility dock: rounded pill with labeled actions
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = EditorialColors.Stone,
-                modifier = Modifier.fillMaxWidth()
+            // Clean Airy Apple Music Bottom Utility Bar (4 actions, zero EQ)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceAround
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    DockAction(Icons.Rounded.Bedtime, "นอน", playbackState.sleepTimer.isActive, onOpenSleepTimer)
-                    DockAction(Icons.Rounded.Headphones, "หูฟัง", false, onOpenAudioOutput)
-                    DockAction(Icons.AutoMirrored.Rounded.QueueMusic, "คิว", false, onOpenQueue)
-                    DockAction(Icons.Rounded.Edit, "แก้ไข", false) { onOpenTagEditor(song) }
-                    DockAction(
-                        if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        "ถูกใจ", isFavorite
-                    ) { onToggleFavorite(song) }
-                }
+                AppleUtilityAction(
+                    icon = Icons.Rounded.Bedtime,
+                    label = "นอน",
+                    active = playbackState.sleepTimer.isActive,
+                    onClick = onOpenSleepTimer
+                )
+                AppleUtilityAction(
+                    icon = Icons.Rounded.Headphones,
+                    label = "หูฟัง",
+                    active = false,
+                    onClick = onOpenAudioOutput
+                )
+                AppleUtilityAction(
+                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                    label = "คิว",
+                    active = false,
+                    onClick = onOpenQueue
+                )
+                AppleUtilityAction(
+                    icon = Icons.Rounded.Edit,
+                    label = "แก้ไข",
+                    active = false,
+                    onClick = { onOpenTagEditor(song) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MarqueeCenteredText(
+private fun MarqueeStartText(
     text: String,
     resetKey: Any,
     style: TextStyle,
@@ -625,18 +752,8 @@ private fun MarqueeCenteredText(
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
-                    val fadePx = 12.dp.toPx().coerceAtMost(size.width / 4f)
+                    val fadePx = 14.dp.toPx().coerceAtMost(size.width / 4f)
                     if (fadePx > 0f) {
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, Color.Black),
-                                startX = 0f,
-                                endX = fadePx
-                            ),
-                            topLeft = Offset.Zero,
-                            size = Size(fadePx, size.height),
-                            blendMode = BlendMode.DstIn
-                        )
                         drawRect(
                             brush = Brush.horizontalGradient(
                                 colors = listOf(Color.Black, Color.Transparent),
@@ -649,7 +766,7 @@ private fun MarqueeCenteredText(
                         )
                     }
                 },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.CenterStart
         ) {
             Text(
                 text = text,
@@ -666,29 +783,39 @@ private fun MarqueeCenteredText(
                         spacing = MarqueeSpacing(48.dp),
                         velocity = 36.dp
                     )
-                    .padding(horizontal = 12.dp)
+                    .padding(end = 14.dp)
             )
         }
     }
 }
 
 @Composable
-private fun DockAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun AppleUtilityAction(
+    icon: ImageVector,
     label: String,
     active: Boolean,
     onClick: () -> Unit
 ) {
-    val tint = if (active) EditorialColors.Terracotta else EditorialColors.Charcoal
+    val tint = if (active) EditorialColors.Terracotta else EditorialColors.MutedGray
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(2.dp))
-        Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = label,
+            color = tint,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }

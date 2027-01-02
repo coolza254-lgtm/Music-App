@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -109,7 +110,7 @@ fun AlbumArtwork(
     val shape = RoundedCornerShape(cornerRadius)
     val fallbackGradient = remember {
         Brush.linearGradient(
-            colors = listOf(Color(0xFFEDE4DC), Color(0xFFDFD2C5))
+            colors = listOf(Color(0xFFF2F2F7), Color(0xFFE5E5EA))
         )
     }
 
@@ -229,15 +230,15 @@ fun SongListItem(
                     model = song.effectiveArtModel,
                     contentDescription = song.title,
                     refreshKey = song.customArtUpdatedAt,
-                    modifier = Modifier.size(50.dp),
-                    cornerRadius = 10.dp
+                    modifier = Modifier.size(52.dp),
+                    cornerRadius = 8.dp
                 )
                 if (isCurrent && !isSelectionMode) {
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(EditorialColors.Charcoal.copy(alpha = 0.52f)),
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(EditorialColors.Charcoal.copy(alpha = 0.50f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -395,8 +396,8 @@ fun SongListItem(
 
         if (showDivider) {
             HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                thickness = 0.8.dp,
+                modifier = Modifier.padding(start = 86.dp, end = 20.dp),
+                thickness = 0.5.dp,
                 color = EditorialColors.Hairline
             )
         }
@@ -420,58 +421,74 @@ fun MiniPlayerBar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .shadow(
-                elevation = 10.dp,
+                elevation = 14.dp,
                 shape = RoundedCornerShape(14.dp),
-                ambientColor = EditorialColors.Charcoal.copy(alpha = 0.08f),
-                spotColor = EditorialColors.Charcoal.copy(alpha = 0.12f)
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.14f)
             )
             .clickable(onClick = onOpenNowPlaying),
         shape = RoundedCornerShape(14.dp),
-        color = dynamicColors.miniPlayerBg,
-        border = BorderStroke(0.6.dp, EditorialColors.Hairline)
+        color = Color(0xFAFFFFFF),
+        border = BorderStroke(0.5.dp, EditorialColors.Hairline)
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AlbumArtwork(
                     model = song.effectiveArtModel,
                     contentDescription = song.title,
                     refreshKey = song.customArtUpdatedAt,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier
+                        .size(44.dp)
+                        .shadow(
+                            elevation = 4.dp,
+                            shape = RoundedCornerShape(8.dp),
+                            spotColor = Color.Black.copy(alpha = 0.16f)
+                        ),
                     cornerRadius = 8.dp,
                     iconSize = 18.dp
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = song.title,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = EditorialColors.Charcoal,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "  •  ${song.artist}",
+                        text = song.artist,
                         style = MaterialTheme.typography.bodySmall,
                         color = EditorialColors.MutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onTogglePlayPause) {
+                IconButton(
+                    onClick = onTogglePlayPause,
+                    modifier = Modifier.size(40.dp)
+                ) {
                     Icon(
                         imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = if (playbackState.isPlaying) "หยุดชั่วคราว" else "เล่น",
+                        tint = EditorialColors.Charcoal,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onSkipNext,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FastForward,
+                        contentDescription = "ถัดไป",
                         tint = EditorialColors.Charcoal,
                         modifier = Modifier.size(26.dp)
                     )
@@ -481,7 +498,7 @@ fun MiniPlayerBar(
                 progress = { progress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.5.dp),
+                    .height(2.dp),
                 color = EditorialColors.Terracotta,
                 trackColor = EditorialColors.Stone
             )

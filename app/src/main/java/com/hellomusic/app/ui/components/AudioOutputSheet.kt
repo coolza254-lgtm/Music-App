@@ -75,7 +75,7 @@ fun AudioOutputSheet(
             Column {
                 Text(
                     text = "หูฟัง & สัญญาณเสียง",
-                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                    style = MaterialTheme.typography.titleLarge,
                     color = EditorialColors.Charcoal
                 )
                 Text(

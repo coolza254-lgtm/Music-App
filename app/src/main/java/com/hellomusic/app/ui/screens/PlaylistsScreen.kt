@@ -67,22 +67,21 @@ fun PlaylistsScreen(
             Text(
                 text = "เพลย์ลิสต์",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 28.sp
+                    fontSize = 30.sp
                 ),
                 color = EditorialColors.Charcoal
             )
             Button(
                 onClick = onCreatePlaylist,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EditorialColors.Charcoal,
+                    containerColor = EditorialColors.Terracotta,
                     contentColor = Color.White
                 ),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(20.dp)
             ) {
                 Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("สร้างใหม่")
+                Text("สร้างใหม่", fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -94,9 +93,9 @@ fun PlaylistsScreen(
             // Pinned Favorites Card
             item {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = EditorialColors.TerracottaSoft,
-                    border = BorderStroke(0.8.dp, EditorialColors.Terracotta.copy(alpha = 0.25f)),
+                    border = BorderStroke(0.6.dp, EditorialColors.Terracotta.copy(alpha = 0.22f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
@@ -111,11 +110,11 @@ fun PlaylistsScreen(
                         }
                 ) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = EditorialColors.CardWhite,
                             modifier = Modifier.size(54.dp)
                         ) {
@@ -132,7 +131,7 @@ fun PlaylistsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "เพลงที่ถูกใจ",
-                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = EditorialColors.Charcoal
                             )

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -156,9 +158,9 @@ fun HelloMusicApp(
     val navItemColors = NavigationBarItemDefaults.colors(
         selectedIconColor = EditorialColors.Terracotta,
         selectedTextColor = EditorialColors.Terracotta,
-        indicatorColor = EditorialColors.TerracottaSoft,
-        unselectedIconColor = EditorialColors.MutedGray,
-        unselectedTextColor = EditorialColors.MutedGray
+        indicatorColor = Color.Transparent,
+        unselectedIconColor = EditorialColors.SoftGray,
+        unselectedTextColor = EditorialColors.SoftGray
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -166,7 +168,7 @@ fun HelloMusicApp(
             containerColor = EditorialColors.Paper,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                Column {
+                Column(modifier = Modifier.background(EditorialColors.NavSurface)) {
                     if (playbackState.currentSong != null) {
                         MiniPlayerBar(
                             playbackState = playbackState,
@@ -176,7 +178,7 @@ fun HelloMusicApp(
                             onSkipNext = viewModel::skipNext
                         )
                     }
-                    HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
+                    HorizontalDivider(thickness = 0.5.dp, color = EditorialColors.Hairline)
                     NavigationBar(
                         containerColor = EditorialColors.NavSurface,
                         tonalElevation = 0.dp

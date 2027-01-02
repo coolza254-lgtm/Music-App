@@ -155,11 +155,11 @@ fun LibraryScreen(
                 onDeleteSelected = { showBatchDeleteConfirm = true }
             )
         } else {
-        // Editorial Masthead Header
+        // Apple Music Large Title Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 10.dp, top = 14.dp, bottom = 6.dp),
+                .padding(start = 20.dp, end = 10.dp, top = 12.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -167,8 +167,7 @@ fun LibraryScreen(
                 Text(
                     text = "Hello Music",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = FontFamily.Serif,
-                        fontSize = 28.sp
+                        fontSize = 30.sp
                     ),
                     color = EditorialColors.Charcoal
                 )
@@ -189,8 +188,8 @@ fun LibraryScreen(
                         Icon(
                             imageVector = if (searchExpanded) Icons.Rounded.Close else Icons.Rounded.Search,
                             contentDescription = "ค้นหาเพลง",
-                            tint = EditorialColors.Charcoal,
-                            modifier = Modifier.size(22.dp)
+                            tint = EditorialColors.Terracotta,
+                            modifier = Modifier.size(23.dp)
                         )
                     }
                 }
@@ -205,8 +204,8 @@ fun LibraryScreen(
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = "สแกนเพลงใหม่",
-                            tint = EditorialColors.Charcoal,
-                            modifier = Modifier.size(22.dp)
+                            tint = EditorialColors.Terracotta,
+                            modifier = Modifier.size(23.dp)
                         )
                     }
                 }
@@ -214,8 +213,8 @@ fun LibraryScreen(
                     Icon(
                         imageVector = Icons.Rounded.Tune,
                         contentDescription = "การแสดงผลและตั้งค่า",
-                        tint = EditorialColors.Charcoal,
-                        modifier = Modifier.size(21.dp)
+                        tint = EditorialColors.Terracotta,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -256,7 +255,7 @@ fun LibraryScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = EditorialColors.Stone,
                     unfocusedContainerColor = EditorialColors.Stone,
-                    focusedBorderColor = EditorialColors.Terracotta.copy(alpha = 0.6f),
+                    focusedBorderColor = EditorialColors.Terracotta.copy(alpha = 0.5f),
                     unfocusedBorderColor = Color.Transparent,
                     focusedTextColor = EditorialColors.Charcoal,
                     unfocusedTextColor = EditorialColors.Charcoal
@@ -267,43 +266,47 @@ fun LibraryScreen(
             )
         }
 
-        // Underline Editorial Tabs
-        Row(
+        // iOS-style Segmented Control Tabs
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = EditorialColors.Stone,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
+                .padding(horizontal = 20.dp, vertical = 6.dp)
         ) {
-            LibraryTab.entries.forEach { tab ->
-                val selected = selectedTab == tab
-                Column(
-                    modifier = Modifier
-                        .clickable { selectedTab = tab }
-                        .padding(top = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 15.sp
-                        ),
-                        color = if (selected) EditorialColors.Terracotta else EditorialColors.MutedGray,
-                        modifier = Modifier.padding(bottom = 10.dp)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .width(42.dp)
-                            .height(2.dp)
-                            .background(
-                                if (selected) EditorialColors.Terracotta else Color.Transparent,
-                                RoundedCornerShape(2.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                LibraryTab.entries.forEach { tab ->
+                    val selected = selectedTab == tab
+                    Surface(
+                        onClick = { selectedTab = tab },
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (selected) EditorialColors.CardWhite else Color.Transparent,
+                        shadowElevation = if (selected) 2.dp else 0.dp,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    fontSize = 13.5.sp
+                                ),
+                                color = if (selected) EditorialColors.Charcoal else EditorialColors.MutedGray,
+                                maxLines = 1
                             )
-                    )
+                        }
+                    }
                 }
             }
         }
-        HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
 
         when (selectedTab) {
             LibraryTab.SONGS -> {
@@ -318,38 +321,42 @@ fun LibraryScreen(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         item {
+                            // Apple Music iconic twin Play & Shuffle buttons
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Button(
                                     onClick = { onPlayQueue(songs, 0) },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = EditorialColors.Charcoal,
-                                        contentColor = Color.White
+                                        containerColor = EditorialColors.Stone,
+                                        contentColor = EditorialColors.Terracotta
                                     ),
-                                    shape = RoundedCornerShape(22.dp),
+                                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(vertical = 12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("เล่นทั้งหมด")
+                                    Text("เล่นทั้งหมด", fontWeight = FontWeight.SemiBold)
                                 }
-                                OutlinedButton(
+                                Button(
                                     onClick = { onPlayShuffled(songs) },
-                                    border = BorderStroke(1.dp, EditorialColors.Hairline),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = EditorialColors.Charcoal,
-                                        containerColor = EditorialColors.CardWhite
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = EditorialColors.Stone,
+                                        contentColor = EditorialColors.Terracotta
                                     ),
-                                    shape = RoundedCornerShape(22.dp),
+                                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(vertical = 12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(17.dp))
+                                    Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("สุ่มเล่น")
+                                    Text("สุ่มเล่น", fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -720,14 +727,14 @@ fun CollectionDetailScreen(
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "กลับ",
-                        tint = EditorialColors.Charcoal
+                        tint = EditorialColors.Terracotta
                     )
                 }
                 Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = detail.title,
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                        style = MaterialTheme.typography.titleLarge,
                         color = EditorialColors.Charcoal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -747,40 +754,43 @@ fun CollectionDetailScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Button(
                 onClick = { onPlayQueue(detail.songs, 0) },
                 enabled = detail.songs.isNotEmpty() && !isSelectionMode,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = EditorialColors.Charcoal,
-                    contentColor = Color.White
+                    containerColor = EditorialColors.Stone,
+                    contentColor = EditorialColors.Terracotta
                 ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                contentPadding = PaddingValues(vertical = 12.dp),
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("เล่นทั้งหมด")
+                Text("เล่นทั้งหมด", fontWeight = FontWeight.SemiBold)
             }
-            OutlinedButton(
+            Button(
                 onClick = { onPlayShuffled(detail.songs) },
                 enabled = detail.songs.isNotEmpty() && !isSelectionMode,
-                border = BorderStroke(1.dp, EditorialColors.Hairline),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = EditorialColors.CardWhite,
-                    contentColor = EditorialColors.Charcoal
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EditorialColors.Stone,
+                    contentColor = EditorialColors.Terracotta
                 ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                contentPadding = PaddingValues(vertical = 12.dp),
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(17.dp))
+                Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("สุ่มเล่น")
+                Text("สุ่มเล่น", fontWeight = FontWeight.SemiBold)
             }
         }
 
-        HorizontalDivider(thickness = 0.8.dp, color = EditorialColors.Hairline)
+        HorizontalDivider(thickness = 0.5.dp, color = EditorialColors.Hairline)
 
         LazyColumn(
             contentPadding = PaddingValues(bottom = 148.dp),
@@ -945,7 +955,7 @@ private fun PermissionEmptyState(
         Spacer(Modifier.height(18.dp))
         Text(
             text = "ขออนุญาตเข้าถึงไฟล์เพลงในเครื่อง",
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+            style = MaterialTheme.typography.titleLarge,
             color = EditorialColors.Charcoal,
             textAlign = TextAlign.Center
         )
@@ -960,18 +970,18 @@ private fun PermissionEmptyState(
         Button(
             onClick = onRequestPermission,
             colors = ButtonDefaults.buttonColors(
-                containerColor = EditorialColors.Charcoal,
+                containerColor = EditorialColors.Terracotta,
                 contentColor = Color.White
             ),
-            shape = RoundedCornerShape(22.dp)
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Text("อนุญาตการเข้าถึงไฟล์เพลง")
+            Text("อนุญาตการเข้าถึงไฟล์เพลง", fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(
             onClick = onPickFolder,
-            border = BorderStroke(1.dp, EditorialColors.Hairline),
-            shape = RoundedCornerShape(22.dp)
+            border = BorderStroke(0.8.dp, EditorialColors.Hairline),
+            shape = RoundedCornerShape(12.dp)
         ) {
             Text("หรือเลือกโฟลเดอร์เพลงเอง", color = EditorialColors.Charcoal)
         }
@@ -999,7 +1009,7 @@ private fun EmptyLibraryHint(
         Spacer(Modifier.height(14.dp))
         Text(
             text = "ยังไม่พบไฟล์เพลงในเครื่อง",
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+            style = MaterialTheme.typography.titleLarge,
             color = EditorialColors.Charcoal
         )
         Spacer(Modifier.height(8.dp))

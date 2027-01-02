@@ -27,25 +27,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object EditorialColors {
-    val Paper = Color(0xFFF7F5F2)
+    // Apple Music Crisp Light palette (kept under EditorialColors token names for clean compatibility)
+    val Paper = Color(0xFFFFFFFF)
     val CardWhite = Color(0xFFFFFFFF)
-    val NavSurface = Color(0xFFFAF9F6)
-    val Stone = Color(0xFFEFECE7)
-    val Hairline = Color(0xFFE6E1D9)
-    val Charcoal = Color(0xFF1D1C1A)
-    val MutedGray = Color(0xFF6F6B64)
-    val SoftGray = Color(0xFF9A948B)
-    val Terracotta = Color(0xFFD95D39)
-    val TerracottaSoft = Color(0xFFFBECE6)
-    val ErrorRed = Color(0xFFC0392B)
-    val WarmHaloDefault = Color(0xFFF1DDD3)
+    val NavSurface = Color(0xFAFCFCFE)
+    val Stone = Color(0xFFF2F2F7)
+    val Hairline = Color(0xFFE5E5EA)
+    val Charcoal = Color(0xFF1C1C1E)
+    val MutedGray = Color(0xFF6E6E73)
+    val SoftGray = Color(0xFF8E8E93)
+    val Terracotta = Color(0xFFFA2D48) // Apple Music Signature Rose Red
+    val TerracottaSoft = Color(0xFFFFEBEF)
+    val ErrorRed = Color(0xFFFF3B30)
+    val WarmHaloDefault = Color(0xFFF2F2F7)
 }
 
 private val HelloMusicLightScheme = lightColorScheme(
     primary = EditorialColors.Terracotta,
     onPrimary = Color.White,
     primaryContainer = EditorialColors.TerracottaSoft,
-    onPrimaryContainer = Color(0xFF5D2111),
+    onPrimaryContainer = Color(0xFF8A1024),
     secondary = EditorialColors.Charcoal,
     onSecondary = Color.White,
     secondaryContainer = EditorialColors.Stone,
@@ -62,41 +63,43 @@ private val HelloMusicLightScheme = lightColorScheme(
 
 private val HelloMusicTypography = Typography(
     headlineLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.5).sp
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.7).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.4).sp
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.5).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
-        lineHeight = 26.sp
+        lineHeight = 25.sp,
+        letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 21.sp
+        fontSize = 15.5.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.15).sp
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
+        fontSize = 14.sp,
         lineHeight = 19.sp
     ),
     bodySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
+        fontSize = 12.5.sp,
         lineHeight = 16.sp
     ),
     labelMedium = TextStyle(
@@ -108,7 +111,7 @@ private val HelloMusicTypography = Typography(
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
-        fontSize = 10.5.sp,
+        fontSize = 11.sp,
         lineHeight = 14.sp
     )
 )
@@ -169,12 +172,12 @@ fun rememberDynamicArtworkColors(
                     ?: palette.darkVibrantSwatch?.rgb
                     ?: palette.dominantSwatch?.rgb
 
-                // Keep halo soft and airy against the warm cream paper canvas
+                // Delicate luminous ambient glow against crisp white Apple Music canvas
                 val halo = swatchColorInt?.let {
-                    lerp(Color(it), EditorialColors.Paper, 0.58f)
+                    lerp(Color(it), Color.White, 0.78f)
                 } ?: defaultHalo
 
-                // Keep accent grounded & readable on light paper
+                // Keep accent grounded & readable on crisp white
                 val accent = accentColorInt?.let {
                     lerp(Color(it), EditorialColors.Charcoal, 0.22f)
                 } ?: defaultAccent

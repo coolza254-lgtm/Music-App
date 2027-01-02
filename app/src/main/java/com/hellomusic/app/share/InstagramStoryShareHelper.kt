@@ -128,32 +128,32 @@ object InstagramStoryShareHelper {
         val bitmap = Bitmap.createBitmap(STORY_WIDTH, STORY_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val paperColor = Color.parseColor("#F7F5F2")
-        val charcoalColor = Color.parseColor("#1D1C1A")
-        val mutedGray = Color.parseColor("#6F6B64")
-        val softGray = Color.parseColor("#9A948B")
-        val terracotta = Color.parseColor("#D95D39")
-        val terracottaSoft = Color.parseColor("#FBECE6")
-        val stone = Color.parseColor("#EFECE7")
-        val hairline = Color.parseColor("#E6E1D9")
+        val paperColor = Color.parseColor("#FFFFFF")
+        val charcoalColor = Color.parseColor("#1C1C1E")
+        val mutedGray = Color.parseColor("#6E6E73")
+        val softGray = Color.parseColor("#8E8E93")
+        val terracotta = Color.parseColor("#FA2D48")
+        val terracottaSoft = Color.parseColor("#FFEBEF")
+        val stone = Color.parseColor("#F2F2F7")
+        val hairline = Color.parseColor("#E5E5EA")
 
         // Extract soft ambient halo color from album artwork
-        val defaultHalo = Color.parseColor("#F1DDD3")
+        val defaultHalo = Color.parseColor("#F2F2F7")
         val haloColor = if (artBitmap != null) {
             val palette = Palette.from(artBitmap).generate()
             val raw = palette.mutedSwatch?.rgb
                 ?: palette.dominantSwatch?.rgb
                 ?: palette.vibrantSwatch?.rgb
-            if (raw != null) blendColors(raw, paperColor, 0.56f) else defaultHalo
+            if (raw != null) blendColors(raw, paperColor, 0.72f) else defaultHalo
         } else {
             defaultHalo
         }
 
-        // 1. Warm paper background gradient
+        // 1. Crisp light background gradient
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, 0f, STORY_HEIGHT.toFloat(),
-                blendColors(haloColor, paperColor, 0.55f),
+                blendColors(haloColor, paperColor, 0.65f),
                 paperColor,
                 Shader.TileMode.CLAMP
             )
@@ -173,7 +173,7 @@ object InstagramStoryShareHelper {
                 560f,
                 intArrayOf(
                     haloColor,
-                    Color.argb(110, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor)),
+                    Color.argb(95, Color.red(haloColor), Color.green(haloColor), Color.blue(haloColor)),
                     Color.TRANSPARENT
                 ),
                 floatArrayOf(0f, 0.55f, 1f),
@@ -182,9 +182,8 @@ object InstagramStoryShareHelper {
         }
         canvas.drawCircle(haloCenterX, haloCenterY, 560f, haloPaint)
 
-
-        // 4. White-framed album art card with subtle drop shadow
-        val framePadding = 16f
+        // 4. Clean rounded album art card with subtle drop shadow
+        val framePadding = 0f
         val frameRect = RectF(
             artLeft - framePadding,
             artTop - framePadding,
@@ -193,13 +192,13 @@ object InstagramStoryShareHelper {
         )
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            setShadowLayer(48f, 0f, 22f, Color.argb(46, 29, 28, 26))
+            setShadowLayer(48f, 0f, 22f, Color.argb(46, 28, 28, 30))
         }
-        canvas.drawRoundRect(frameRect, 40f, 40f, shadowPaint)
+        canvas.drawRoundRect(frameRect, 36f, 36f, shadowPaint)
 
         val artRect = RectF(artLeft, artTop, artLeft + artSize, artTop + artSize)
         val clipPath = Path().apply {
-            addRoundRect(artRect, 30f, 30f, Path.Direction.CW)
+            addRoundRect(artRect, 36f, 36f, Path.Direction.CW)
         }
         canvas.save()
         canvas.clipPath(clipPath)
@@ -210,8 +209,8 @@ object InstagramStoryShareHelper {
             val placeholderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
                     artLeft, artTop, artLeft + artSize, artTop + artSize,
-                    Color.parseColor("#EDE4DC"),
-                    Color.parseColor("#DFD2C5"),
+                    Color.parseColor("#F2F2F7"),
+                    Color.parseColor("#E5E5EA"),
                     Shader.TileMode.CLAMP
                 )
             }
@@ -220,18 +219,18 @@ object InstagramStoryShareHelper {
                 color = terracotta
                 textSize = 180f
                 textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             }
             canvas.drawText("♪", artRect.centerX(), artRect.centerY() + 62f, notePaint)
         }
         canvas.restore()
 
-        // 5. Serif Song Title (wrapped up to 2 lines)
-        var currentY = artTop + artSize + 105f
+        // 5. Crisp Sans-Serif Song Title (wrapped up to 2 lines)
+        var currentY = artTop + artSize + 96f
         val titleTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = charcoalColor
-            textSize = 68f
-            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textSize = 64f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val textMaxWidth = (STORY_WIDTH - 160)
         val titleLayout = StaticLayout.Builder.obtain(
@@ -247,11 +246,11 @@ object InstagramStoryShareHelper {
         canvas.translate((STORY_WIDTH - textMaxWidth) / 2f, currentY)
         titleLayout.draw(canvas)
         canvas.restore()
-        currentY += titleLayout.height + 24f
+        currentY += titleLayout.height + 20f
 
-        // 6. Artist name
+        // 6. Artist name (Apple Music Red)
         val artistPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = mutedGray
+            color = terracotta
             textSize = 40f
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
