@@ -1,14 +1,18 @@
 package com.hellomusic.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.MarqueeAnimationMode
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,23 +51,29 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -299,87 +309,82 @@ fun NowPlayingScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(0.55f))
-
-            // Ambient soft halo + white-framed square album artwork
-            Box(
+            // Ambient soft halo + white-framed square album artwork (scales gracefully so dock always fits)
+            BoxWithConstraints(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(0.98f)
+                    .weight(1f)
             ) {
+                val artBoxSize = minOf(maxWidth, maxHeight).coerceAtLeast(180.dp)
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    dynamicColors.haloColor.copy(alpha = 0.85f),
-                                    dynamicColors.haloColor.copy(alpha = 0.25f),
-                                    Color.Transparent
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(artBoxSize)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        dynamicColors.haloColor.copy(alpha = 0.85f),
+                                        dynamicColors.haloColor.copy(alpha = 0.25f),
+                                        Color.Transparent
+                                    )
                                 )
                             )
-                        )
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = Color.White,
-                    border = BorderStroke(3.dp, Color.White),
-                    modifier = Modifier
-                        .fillMaxWidth(0.97f)
-                        .aspectRatio(1f)
-                        .shadow(
-                            elevation = 20.dp,
-                            shape = RoundedCornerShape(22.dp),
-                            ambientColor = dynamicColors.haloColor,
-                            spotColor = EditorialColors.Charcoal.copy(alpha = 0.16f)
-                        )
-                ) {
-                    AlbumArtwork(
-                        model = song.effectiveArtModel,
-                        contentDescription = song.title,
-                        refreshKey = song.customArtUpdatedAt,
-                        modifier = Modifier.fillMaxSize(),
-                        cornerRadius = 15.dp,
-                        iconSize = 68.dp
                     )
+
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color.White,
+                        border = BorderStroke(3.dp, Color.White),
+                        modifier = Modifier
+                            .size(artBoxSize * 0.96f)
+                            .shadow(
+                                elevation = 20.dp,
+                                shape = RoundedCornerShape(22.dp),
+                                ambientColor = dynamicColors.haloColor,
+                                spotColor = EditorialColors.Charcoal.copy(alpha = 0.16f)
+                            )
+                    ) {
+                        AlbumArtwork(
+                            model = song.effectiveArtModel,
+                            contentDescription = song.title,
+                            refreshKey = song.customArtUpdatedAt,
+                            modifier = Modifier.fillMaxSize(),
+                            cornerRadius = 19.dp,
+                            iconSize = 68.dp
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.weight(0.45f))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Centered Editorial Serif Title (auto-shrinks to a single line) & Artist
-            var titleSize by remember(song.id) { mutableStateOf(26f) }
-            Text(
+            // Centered Editorial Serif Title & Artist (consistent size, YouTube Music-style marquee if long)
+            MarqueeCenteredText(
                 text = song.title,
+                resetKey = song.id,
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontFamily = FontFamily.Serif,
-                    fontSize = titleSize.sp,
-                    lineHeight = (titleSize + 6f).sp
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                    lineHeight = 31.sp,
+                    letterSpacing = (-0.25).sp
                 ),
-                color = EditorialColors.Charcoal,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { r ->
-                    if (r.hasVisualOverflow && titleSize > 17f) titleSize -= 1f
-                },
-                modifier = Modifier.fillMaxWidth()
+                color = EditorialColors.Charcoal
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
+            Spacer(Modifier.height(4.dp))
+            MarqueeCenteredText(
                 text = song.artist,
+                resetKey = song.id,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 15.5.sp
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp
                 ),
-                color = EditorialColors.MutedGray,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
+                color = EditorialColors.MutedGray
             )
 
             if (showAudioQuality) {
@@ -466,7 +471,7 @@ fun NowPlayingScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Delicate Thin Terracotta Scrubber
             Slider(
@@ -504,7 +509,7 @@ fun NowPlayingScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Crisp Charcoal Transport Controls
             Row(
@@ -537,14 +542,14 @@ fun NowPlayingScreen(
                     onClick = onTogglePlayPause,
                     shape = CircleShape,
                     color = EditorialColors.Charcoal,
-                    modifier = Modifier.size(80.dp)
+                    modifier = Modifier.size(76.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (playbackState.isPlaying) "หยุดชั่วคราว" else "เล่น",
                             tint = Color.White,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(42.dp)
                         )
                     }
                 }
@@ -579,16 +584,16 @@ fun NowPlayingScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Utility dock: rounded pill with labeled actions
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = EditorialColors.Stone,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -607,6 +612,68 @@ fun NowPlayingScreen(
 }
 
 @Composable
+private fun MarqueeCenteredText(
+    text: String,
+    resetKey: Any,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    key(resetKey, text) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    val fadePx = 12.dp.toPx().coerceAtMost(size.width / 4f)
+                    if (fadePx > 0f) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.Transparent, Color.Black),
+                                startX = 0f,
+                                endX = fadePx
+                            ),
+                            topLeft = Offset.Zero,
+                            size = Size(fadePx, size.height),
+                            blendMode = BlendMode.DstIn
+                        )
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.Black, Color.Transparent),
+                                startX = size.width - fadePx,
+                                endX = size.width
+                            ),
+                            topLeft = Offset(size.width - fadePx, 0f),
+                            size = Size(fadePx, size.height),
+                            blendMode = BlendMode.DstIn
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                style = style,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .basicMarquee(
+                        iterations = Int.MAX_VALUE,
+                        animationMode = MarqueeAnimationMode.Immediately,
+                        repeatDelayMillis = 2200,
+                        initialDelayMillis = 1600,
+                        spacing = MarqueeSpacing(48.dp),
+                        velocity = 36.dp
+                    )
+                    .padding(horizontal = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun DockAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
@@ -614,15 +681,15 @@ private fun DockAction(
     onClick: () -> Unit
 ) {
     val tint = if (active) EditorialColors.Terracotta else EditorialColors.Charcoal
-    androidx.compose.foundation.layout.Column(
+    Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(30.dp))
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(2.dp))
-        Text(label, color = tint, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+        Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
