@@ -674,10 +674,9 @@ fun DisplaySettingsSheet(
     showOutputMonitor: Boolean,
     currentVersionName: String,
     connectedDeviceLabel: String,
-    eqSummaryLabel: String,
     onToggleAudioQuality: (Boolean) -> Unit,
     onToggleOutputMonitor: (Boolean) -> Unit,
-    onOpenEqualizer: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
     onOpenGalaxyWearable: () -> Unit,
     onPickFolder: () -> Unit,
     onRefreshLibrary: () -> Unit,
@@ -708,7 +707,7 @@ fun DisplaySettingsSheet(
                     .fillMaxWidth()
                     .clickable {
                         onDismiss()
-                        onOpenEqualizer()
+                        onOpenAudioOutput()
                     }
             ) {
                 Row(
@@ -719,11 +718,11 @@ fun DisplaySettingsSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Equalizer & โปรไฟล์หูฟัง",
+                            text = "หูฟัง & สัญญาณเสียง",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "$connectedDeviceLabel • $eqSummaryLabel",
+                            text = "$connectedDeviceLabel • เสียงต้นฉบับ",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

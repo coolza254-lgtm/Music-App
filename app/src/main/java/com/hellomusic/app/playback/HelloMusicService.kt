@@ -119,7 +119,6 @@ class HelloMusicService : MediaSessionService() {
     override fun onDestroy() {
         val app = application as? HelloMusicApplication
         app?.outputAudioMonitor?.updateIsPlaying(false)
-        app?.audioEffectManager?.releaseEffects()
         mediaSession?.run {
             player.release()
             release()

@@ -1,7 +1,6 @@
 package com.hellomusic.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,12 +8,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,22 +18,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BluetoothAudio
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -45,40 +35,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.hellomusic.app.audio.EqPresets
-import com.hellomusic.app.audio.EqualizerUiState
+import com.hellomusic.app.audio.OutputDeviceInfo
 import com.hellomusic.app.audio.OutputDeviceKind
 import com.hellomusic.app.audio.OutputMonitorUiState
 import com.hellomusic.app.ui.theme.EditorialColors
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EqualizerSheet(
-    state: EqualizerUiState,
+fun AudioOutputSheet(
+    device: OutputDeviceInfo,
+    galaxyWearableInstalled: Boolean,
     showOutputMonitor: Boolean,
     outputMonitor: OutputMonitorUiState,
     onRequestBluetoothPermission: () -> Unit,
     onAssociateBluetoothDevice: () -> Unit,
-    onToggleEnabled: (Boolean) -> Unit,
-    onToggleAutoSwitch: (Boolean) -> Unit,
-    onSelectPreset: (String) -> Unit,
-    onBandLevelChange: (Int, Int) -> Unit,
-    onBassBoostChange: (Int) -> Unit,
-    onReset: () -> Unit,
     onOpenGalaxyWearable: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val device = state.currentDevice
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -101,13 +79,13 @@ fun EqualizerSheet(
                     color = EditorialColors.Charcoal
                 )
                 Text(
-                    text = "เสียงต้นฉบับ ไม่มี EQ หรือเอฟเฟกต์",
+                    text = "เสียงต้นฉบับตรง • ไม่มี EQ หรือการปรับแต่งเสียงใดๆ",
                     style = MaterialTheme.typography.bodySmall,
                     color = EditorialColors.MutedGray
                 )
             }
 
-            // Connected Output Device Card + Galaxy Wearable Shortcut
+            // Connected Output Device Card + Signal Path Monitor
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = if (device.isGalaxyBuds) EditorialColors.TerracottaSoft else EditorialColors.Stone,
@@ -152,15 +130,11 @@ fun EqualizerSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = when {
-                                    device.isGalaxyBudsCore && state.hasSavedProfileForCurrentDevice ->
-                                        "พบ Galaxy Buds Core • โหลดโปรไฟล์ที่บันทึกไว้อัตโนมัติ"
-                                    device.isGalaxyBudsCore ->
-                                        "พบ Galaxy Buds Core • พร้อมโปรไฟล์แนะนำ Buds Core Hi-Fi"
-                                    state.hasSavedProfileForCurrentDevice ->
-                                        "ใช้โปรไฟล์ EQ ของอุปกรณ์นี้อัตโนมัติ"
-                                    else ->
-                                        "ปรับแต่งค่าเสียงเพื่อบันทึกแยกตามอุปกรณ์นี้ได้ทันที"
+                                text = when (device.kind) {
+                                    OutputDeviceKind.USB -> "USB DAC / หูฟัง USB-C • เสียงต้นฉบับ"
+                                    OutputDeviceKind.WIRED -> "หูฟังมีสาย • เสียงต้นฉบับ"
+                                    OutputDeviceKind.BLUETOOTH -> "หูฟัง Bluetooth • เสียงต้นฉบับ"
+                                    OutputDeviceKind.SPEAKER -> "ลำโพงเครื่อง • เสียงต้นฉบับ"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = EditorialColors.MutedGray
@@ -266,7 +240,7 @@ fun EqualizerSheet(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (state.galaxyWearableInstalled) {
+                            text = if (galaxyWearableInstalled) {
                                 "เปิด Galaxy Wearable (ANC / Touch)"
                             } else {
                                 "เปิดการตั้งค่า Bluetooth"
@@ -279,46 +253,6 @@ fun EqualizerSheet(
             }
         }
     }
-}
-
-@Composable
-private fun VerticalEqSlider(
-    value: Float,
-    enabled: Boolean,
-    onValueChange: (Float) -> Unit
-) {
-    Slider(
-        value = value,
-        enabled = enabled,
-        onValueChange = onValueChange,
-        colors = SliderDefaults.colors(
-            thumbColor = EditorialColors.Terracotta,
-            activeTrackColor = EditorialColors.Terracotta,
-            inactiveTrackColor = EditorialColors.Hairline,
-            disabledThumbColor = EditorialColors.SoftGray,
-            disabledActiveTrackColor = EditorialColors.Hairline
-        ),
-        modifier = Modifier
-            .graphicsLayer {
-                rotationZ = 270f
-                transformOrigin = TransformOrigin(0f, 0f)
-            }
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(
-                    Constraints(
-                        minWidth = constraints.minHeight,
-                        maxWidth = constraints.maxHeight,
-                        minHeight = constraints.minWidth,
-                        maxHeight = constraints.maxWidth
-                    )
-                )
-                layout(placeable.height, placeable.width) {
-                    placeable.place(-placeable.width, 0)
-                }
-            }
-            .width(142.dp)
-            .height(36.dp)
-    )
 }
 
 @Composable

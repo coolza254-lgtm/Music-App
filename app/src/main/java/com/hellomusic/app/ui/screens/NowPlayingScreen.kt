@@ -97,7 +97,6 @@ fun NowPlayingScreen(
     showAudioQuality: Boolean,
     showOutputMonitor: Boolean,
     outputMonitor: OutputMonitorUiState,
-    eqEnabled: Boolean,
     onCollapse: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
@@ -108,7 +107,7 @@ fun NowPlayingScreen(
     onToggleFavorite: (Song) -> Unit,
     onToggleShowAudioQuality: () -> Unit,
     onToggleShowOutputMonitor: () -> Unit,
-    onOpenEqualizer: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenAddToPlaylist: (Song) -> Unit,
@@ -415,7 +414,7 @@ fun NowPlayingScreen(
             if (showOutputMonitor && outputMonitor.compactOutputLabel.isNotBlank()) {
                 Spacer(modifier = Modifier.height(if (showAudioQuality) 6.dp else 10.dp))
                 Surface(
-                    onClick = onOpenEqualizer,
+                    onClick = onOpenAudioOutput,
                     shape = RoundedCornerShape(10.dp),
                     color = if (outputMonitor.isDirectLossless || playbackState.isPlaying) {
                         EditorialColors.TerracottaSoft.copy(alpha = 0.72f)
@@ -598,7 +597,7 @@ fun NowPlayingScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     DockAction(Icons.Rounded.Bedtime, "นอน", playbackState.sleepTimer.isActive, onOpenSleepTimer)
-                    DockAction(Icons.Rounded.Headphones, "หูฟัง", false, onOpenEqualizer)
+                    DockAction(Icons.Rounded.Headphones, "หูฟัง", false, onOpenAudioOutput)
                     DockAction(Icons.AutoMirrored.Rounded.QueueMusic, "คิว", false, onOpenQueue)
                     DockAction(Icons.Rounded.Edit, "แก้ไข", false) { onOpenTagEditor(song) }
                     DockAction(

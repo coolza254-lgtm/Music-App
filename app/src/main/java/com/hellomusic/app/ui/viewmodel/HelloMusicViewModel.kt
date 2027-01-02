@@ -4,9 +4,9 @@ import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.hellomusic.app.audio.AudioEffectManager
-import com.hellomusic.app.audio.EqualizerUiState
+import com.hellomusic.app.audio.AudioDeviceMonitor
 import com.hellomusic.app.audio.OutputAudioMonitor
+import com.hellomusic.app.audio.OutputDeviceInfo
 import com.hellomusic.app.audio.OutputMonitorUiState
 import com.hellomusic.app.data.model.Album
 import com.hellomusic.app.data.model.Artist
@@ -50,7 +50,7 @@ class HelloMusicViewModel(
     private val playbackController: PlaybackController,
     private val appUpdater: AppUpdater,
     private val appPreferences: AppPreferences,
-    private val audioEffectManager: AudioEffectManager,
+    private val audioDeviceMonitor: AudioDeviceMonitor,
     private val outputAudioMonitor: OutputAudioMonitor
 ) : ViewModel() {
 
@@ -60,8 +60,10 @@ class HelloMusicViewModel(
     val currentVersionName: String = appUpdater.currentVersionName
     val showAudioQuality: StateFlow<Boolean> = appPreferences.showAudioQuality
     val showOutputMonitor: StateFlow<Boolean> = appPreferences.showOutputMonitor
-    val equalizerState: StateFlow<EqualizerUiState> = audioEffectManager.uiState
+    val connectedDevice: StateFlow<OutputDeviceInfo> = audioDeviceMonitor.currentDevice
     val outputMonitorState: StateFlow<OutputMonitorUiState> = outputAudioMonitor.uiState
+    val isGalaxyWearableInstalled: Boolean
+        get() = audioDeviceMonitor.isGalaxyWearableInstalled()
 
     private var enrichJob: Job? = null
 
@@ -402,16 +404,10 @@ class HelloMusicViewModel(
         appUpdater.dismiss()
     }
 
-    // Equalizer & Earbuds Profile
-    fun setEqEnabled(enabled: Boolean) = audioEffectManager.setEnabled(enabled)
-    fun setEqAutoSwitch(autoSwitch: Boolean) = audioEffectManager.setAutoSwitchPerDevice(autoSwitch)
-    fun applyEqPreset(presetId: String) = audioEffectManager.applyPreset(presetId)
-    fun setEqBandLevel(bandIndex: Int, levelMb: Int) = audioEffectManager.setBandLevel(bandIndex, levelMb)
-    fun setBassBoost(strength: Int) = audioEffectManager.setBassBoost(strength)
-    fun resetEqForCurrentDevice() = audioEffectManager.resetCurrentDevice()
-    fun refreshAudioDevice() = audioEffectManager.refreshDevice()
+    // Connected audio output device (read-only, no audio processing)
+    fun refreshAudioDevice() = audioDeviceMonitor.refreshDevice()
     fun openGalaxyWearable() {
-        val opened = audioEffectManager.openGalaxyWearable()
+        val opened = audioDeviceMonitor.openGalaxyWearable()
         if (!opened) {
             _snackbarMessage.value = "ไม่พบแอพ Galaxy Wearable หรือหน้าตั้งค่า Bluetooth"
         }
@@ -436,7 +432,7 @@ class HelloMusicViewModel(
         private val playbackController: PlaybackController,
         private val appUpdater: AppUpdater,
         private val appPreferences: AppPreferences,
-        private val audioEffectManager: AudioEffectManager,
+        private val audioDeviceMonitor: AudioDeviceMonitor,
         private val outputAudioMonitor: OutputAudioMonitor
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
@@ -446,7 +442,7 @@ class HelloMusicViewModel(
                 playbackController,
                 appUpdater,
                 appPreferences,
-                audioEffectManager,
+                audioDeviceMonitor,
                 outputAudioMonitor
             ) as T
         }

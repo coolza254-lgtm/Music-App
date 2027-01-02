@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
             app.playbackController,
             app.appUpdater,
             app.appPreferences,
-            app.audioEffectManager,
+            app.audioDeviceMonitor,
             app.outputAudioMonitor
         )
     }
